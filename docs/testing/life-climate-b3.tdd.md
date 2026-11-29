@@ -163,8 +163,12 @@ QA attempts 01/02 failed because the chosen fixture used a same-quarter
 phase-2 recurring flow as a phase-1 relocation prerequisite; the engine
 correctly rejected the invalid phase order. With the fixture guard corrected
 to `cash >= 1000`, the main journey passed; production schema was not loosened.
-Actual source/intents/runs APIs returned 503 and the legacy Profile API returned
-500 in the unconfigured preview. These are configuration/Auth gates, not PASS.
+At that feature closeout, the editor's limited explanation of prerequisite
+ordering was recorded as a non-blocking UX gap. The 2026-10-20 helper
+follow-up below addresses the named ordering guidance cases; it does not make
+every rule combination valid. Actual source/intents/runs APIs returned 503 and
+the legacy Profile API returned 500 in the unconfigured preview. These are
+configuration/Auth gates, not PASS.
 
 The migration
 [`20261020140722_life_climate_b3_intents_and_receipts.sql`](../../supabase/migrations/20261020140722_life_climate_b3_intents_and_receipts.sql)
@@ -173,9 +177,38 @@ because the Linux Engine pipe was unavailable. Migration execution, PostgreSQL,
 pgTAP, Auth/RLS, real-account acceptance, and real cross-device recovery remain
 unverified. This database gate does not make the whole Astraloom project
 BLOCKED; the nine-stage goal remains active. B3 is only a Stage 6 feature
-candidate, not complete Track B, Stage PASS, deployment, or launch. The known
-non-blocking prerequisite-order explanation gap remains for follow-up.
+candidate, not complete Track B, Stage PASS, deployment, or launch. The
+prerequisite-order explanation gap was tracked at initial closeout; the named
+cases were addressed by the 2026-10-20 helper follow-up below. That follow-up
+does not guarantee every rule combination is valid.
 
 The contracts live in [data contracts](../DATA_CONTRACTS.md#track-b-b3-multi-domain-life-climate-candidate-2026-10-20),
 [API contracts](../API_CONTRACTS.md#track-b-b3-multi-domain-life-climate-api-candidate-2026-10-20),
 and [UI acceptance](../UI_ACCEPTANCE.md#track-b-b3-multi-domain-life-climate-journey-candidate-2026-10-20).
+
+## 2026-10-20 prerequisite authoring helper follow-up
+
+The earlier B3 UI review recorded that a prerequisite order could be selected
+even though the engine later rejected it. The focused follow-up adds
+`src/components/life-climate/b3/authoring.ts` and wires the helper into the
+existing Rule Editor. It offers only an existing prerequisite in the same path
+or the common path when it can execute before the dependent rule: an earlier
+stage, an earlier fixed execution phase in the same stage, or an earlier user
+order within that phase. It rejects missing/self/cross-path selections and
+dependency cycles, and the editor marks an invalid retained selection with an
+inline explanation. The B3 engine/API remains authoritative; the helper does
+not make every rule combination valid or change the request/schema contract.
+
+Evidence is limited to the authoring helper and editor slice. The author run
+passed 2 files / 10 tests with 13 filtered, exit 0 in 29.53 seconds. The
+independent review selection passed 10 tests with 13 skipped, exit 0 in 21.67
+seconds; the recovery-case selection passed 1 test with 17 skipped, exit 0 in
+7.16 seconds. Root separately ran 1 file / 5 tests, exit 0 in 1.41 seconds;
+that selection overlaps the author run and counts are not added. These results
+close the named prerequisite-order guidance gap within the exercised cases,
+not the B3 batch or Stage 6.
+
+This follow-up does not change B3 engine, API, migration, RPC, or database
+behavior. It has no separate exact-feature build, production-preview QA,
+Auth/RLS, real-account, or database acceptance evidence in this record. The
+pre-existing B3 delivery and acceptance boundaries above remain in force.

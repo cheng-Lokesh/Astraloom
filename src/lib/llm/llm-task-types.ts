@@ -22,6 +22,7 @@ export type RealityIntakeTaskInput = {
 
 export type RealityIntakeTaskOutput = {
   primaryDomain: RealityIntakePrimaryDomain;
+  proposedActions?: string[];
   groundedRealityNodes: RealityIntakeExtractionNode[];
   groundedRealityPressures: RealityIntakeExtractionPressure[];
   externalInfoNeeded: boolean;

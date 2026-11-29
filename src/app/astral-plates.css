@@ -1,0 +1,355 @@
+/* ============================================================================
+   ASTRALOOM — V9「星渊寂仪」COSMIC STAGE, INTERACTIVE PLATES & RELIC SIGILS
+   Ported verbatim from locked master specimen: docs/astraloom-ui-master-system.html
+   ============================================================================ */
+
+/* === 1. FULL-SCREEN COSMIC SANCTUARY BACKDROP === */
+.astral-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--astral-void, #050711);
+}
+
+.astral-stage-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.astral-stage-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  opacity: 0.42;
+  filter: saturate(0.88) contrast(1.12) brightness(1.04);
+}
+
+.astral-backdrop-sanctuary .astral-stage-art img {
+  opacity: 0.48;
+}
+
+.astral-stage-nebula {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 64% 46% at 50% 16%, rgba(242, 215, 158, 0.12), transparent 64%),
+    radial-gradient(ellipse 58% 54% at 18% 56%, rgba(30, 52, 108, 0.30), transparent 74%),
+    radial-gradient(ellipse 58% 54% at 84% 44%, rgba(36, 58, 114, 0.24), transparent 74%),
+    radial-gradient(ellipse 74% 62% at 50% 42%, rgba(5, 7, 17, 0.14) 0%, rgba(5, 7, 17, 0.64) 68%, rgba(4, 6, 14, 0.90) 100%),
+    linear-gradient(180deg, rgba(5, 7, 17, 0.80) 0%, rgba(5, 7, 17, 0.22) 20%, rgba(5, 7, 17, 0.44) 76%, rgba(4, 6, 14, 0.94) 100%);
+}
+
+.astral-cosmos-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.86;
+}
+
+.astral-meridian-axis {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 248, 230, 0.56) 0%,
+    rgba(238, 209, 151, 0.18) 24%,
+    rgba(146, 172, 217, 0.10) 54%,
+    rgba(238, 209, 151, 0.16) 82%,
+    rgba(255, 248, 230, 0.48) 100%
+  );
+}
+
+.astral-meridian-axis::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -1.5px;
+  width: 4px;
+  height: 160px;
+  background: linear-gradient(180deg, transparent, rgba(255, 248, 230, 0.84), transparent);
+  filter: blur(1.5px);
+  animation: astralMeridianPulse 9s ease-in-out infinite;
+}
+
+@keyframes astralMeridianPulse {
+  0% { transform: translateY(-160px); opacity: 0; }
+  18% { opacity: 0.85; }
+  82% { opacity: 0.52; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+
+/* === 2. UPGRADED V9 MONOLITH TRANSLUCENCY & TOP VERNIER TICKS === */
+.astral-monolith {
+  position: relative;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 248, 230, 0.64) 0%,
+    rgba(238, 209, 151, 0.24) 30%,
+    rgba(146, 172, 217, 0.34) 68%,
+    rgba(238, 209, 151, 0.52) 100%
+  );
+  clip-path: polygon(
+    20px 0, calc(100% - 20px) 0, 100% 20px, 100% calc(100% - 20px),
+    calc(100% - 20px) 100%, 20px 100%, 0 calc(100% - 20px), 0 20px
+  );
+  transition: filter 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.astral-monolith-indigo {
+  background: linear-gradient(
+    135deg,
+    rgba(214, 228, 247, 0.58) 0%,
+    rgba(146, 172, 217, 0.24) 42%,
+    rgba(238, 209, 151, 0.42) 100%
+  );
+}
+
+.astral-monolith:hover {
+  filter: drop-shadow(0 18px 42px rgba(3, 6, 18, 0.72));
+}
+
+.astral-monolith-inner {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(480px circle at 50% 0%, rgba(238, 209, 151, 0.10), transparent 58%),
+    radial-gradient(380px circle at 50% 100%, rgba(146, 172, 217, 0.08), transparent 64%),
+    linear-gradient(164deg, rgba(15, 22, 42, 0.72) 0%, rgba(7, 11, 24, 0.84) 100%);
+  backdrop-filter: blur(26px) saturate(135%);
+  -webkit-backdrop-filter: blur(26px) saturate(135%);
+  clip-path: polygon(
+    20px 0, calc(100% - 20px) 0, 100% 20px, 100% calc(100% - 20px),
+    calc(100% - 20px) 100%, 20px 100%, 0 calc(100% - 20px), 0 20px
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 230, 0.22),
+    inset 0 -1px 0 rgba(146, 172, 217, 0.14);
+}
+
+.astral-monolith-inner::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  pointer-events: none;
+  border: 1px solid rgba(214, 228, 247, 0.09);
+  clip-path: polygon(
+    14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px),
+    calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px
+  );
+}
+
+.astral-monolith-inner::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 44px;
+  right: 44px;
+  height: 5px;
+  pointer-events: none;
+  opacity: 0.45;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(238, 209, 151, 0.68) 0 1px,
+    transparent 1px 18px
+  );
+  mask-image: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+}
+
+/* === 3. INTERACTIVE HOROLOGY PLATE VIEWPORT SHELL === */
+.astral-viewport-shell {
+  position: relative;
+  padding: 6px;
+  border: 1px solid rgba(238, 209, 151, 0.26);
+  background: linear-gradient(180deg, rgba(6, 10, 22, 0.90), rgba(3, 5, 12, 0.96));
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
+}
+
+.astral-vp-corner {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.astral-vp-corner.tl { top: -1px; left: -1px; border-top: 1.5px solid var(--astral-gold); border-left: 1.5px solid var(--astral-gold); }
+.astral-vp-corner.tr { top: -1px; right: -1px; border-top: 1.5px solid var(--astral-gold); border-right: 1.5px solid var(--astral-gold); }
+.astral-vp-corner.bl { bottom: -1px; left: -1px; border-bottom: 1.5px solid var(--astral-blue); border-left: 1.5px solid var(--astral-blue); }
+.astral-vp-corner.br { bottom: -1px; right: -1px; border-bottom: 1.5px solid var(--astral-blue); border-right: 1.5px solid var(--astral-blue); }
+
+.astral-plate-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #03050d;
+  border: 1px solid rgba(214, 228, 247, 0.10);
+  cursor: crosshair;
+}
+
+.astral-plate-box canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.astral-plate-hud {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  right: 10px;
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.astral-plate-badge {
+  padding: 3px 9px;
+  font-family: var(--font-geist-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--astral-gold-core);
+  background: rgba(4, 6, 15, 0.78);
+  border: 1px solid rgba(238, 209, 151, 0.34);
+  backdrop-filter: blur(8px);
+}
+
+.astral-plate-coord {
+  font-family: var(--font-geist-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: rgba(214, 228, 247, 0.72);
+  text-shadow: 0 1px 6px #000;
+}
+
+.astral-plate-vernier {
+  height: 6px;
+  margin-top: 5px;
+  opacity: 0.55;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(238, 209, 151, 0.75) 0 1px, transparent 1px 20%),
+    repeating-linear-gradient(90deg, rgba(214, 228, 247, 0.30) 0 1px, transparent 1px 10px);
+}
+
+/* === 4. MUSEUM-GRADE RELIC SIGIL MEDALLIONS === */
+.astral-relic-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.astral-relic-wrap {
+  position: relative;
+  padding: 1px;
+  background: linear-gradient(
+    155deg,
+    rgba(238, 209, 151, 0.52) 0%,
+    rgba(214, 228, 247, 0.12) 45%,
+    rgba(146, 172, 217, 0.34) 100%
+  );
+  clip-path: polygon(
+    12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px),
+    calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px
+  );
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), filter 320ms ease, background 320ms ease;
+}
+
+.astral-relic-wrap:hover {
+  transform: translateY(-4px);
+  background: linear-gradient(155deg, #fff8e6 0%, rgba(238, 209, 151, 0.36) 48%, rgba(214, 228, 247, 0.68) 100%);
+  filter: drop-shadow(0 14px 28px rgba(2, 5, 16, 0.85)) drop-shadow(0 0 16px rgba(238, 209, 151, 0.16));
+}
+
+.astral-relic-cell {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  padding: 16px 12px 14px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 36%, rgba(238, 209, 151, 0.09), transparent 64%),
+    linear-gradient(175deg, rgba(16, 23, 44, 0.82), rgba(6, 9, 20, 0.92));
+  backdrop-filter: blur(18px);
+  clip-path: polygon(
+    12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px),
+    calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.astral-relic-cell::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  border: 1px solid rgba(214, 228, 247, 0.07);
+  clip-path: polygon(
+    9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px),
+    calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px
+  );
+}
+
+.astral-relic-svg {
+  width: 72px;
+  height: 72px;
+  overflow: visible;
+  transition: filter 340ms ease;
+}
+
+.astral-relic-svg .layer-cw,
+.astral-relic-svg .layer-ccw,
+.astral-relic-svg .layer-core {
+  transform-origin: 44px 44px;
+  transition: transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.astral-relic-wrap:hover .layer-cw { transform: rotate(90deg); }
+.astral-relic-wrap:hover .layer-ccw { transform: rotate(-60deg); }
+.astral-relic-wrap:hover .layer-core { transform: scale(1.1); }
+.astral-relic-wrap:hover .astral-relic-svg {
+  filter: drop-shadow(0 0 12px rgba(238, 209, 151, 0.48));
+}
+
+@media (max-width: 1100px) {
+  .astral-relic-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .astral-relic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astral-meridian-axis::after { animation: none; display: none; }
+  .astral-cosmos-canvas { display: none; }
+  .astral-relic-wrap,
+  .astral-relic-svg .layer-cw,
+  .astral-relic-svg .layer-ccw,
+  .astral-relic-svg .layer-core {
+    transition: none;
+  }
+}

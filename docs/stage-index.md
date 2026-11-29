@@ -1,5 +1,7 @@
 # Project Astraloom Stage Index
 
+> 历史工程记录。开始当前项目工作时，先读[产品总纲](../PRODUCT.md)；本文中的阶段、路径和任务指针仅供追溯。
+
 This is a compact map for resuming implementation without loading long chat history.
 
 ## Current Pointer

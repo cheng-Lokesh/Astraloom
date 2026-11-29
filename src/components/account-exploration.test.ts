@@ -18,7 +18,7 @@ describe("AccountExploration", () => {
   it("renders current People, immutable Agents, and a locked read-only Graph without internal identifiers or raw references", () => {
     const html = renderToStaticMarkup(createElement(AccountExploration, { mode: "graph", view }));
 
-    expect(html).toContain("Locked relationship ledger");
+    expect(html).toContain("关系图与只读摘要");
     expect(html).toContain("Team lead");
     expect(html).toContain("conflict pressure");
     expect(html).toContain("information gap");

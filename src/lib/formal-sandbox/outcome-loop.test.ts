@@ -16,17 +16,20 @@ describe("formal durable outcome prerequisite", () => {
 });
 
 describe("formal actual observations and applied conditions",()=>{
-  it("captures a later user observation through the accepted Core without rewriting the forecast",async()=>{
+  it("retains an observation without applying an unbound correction or rewriting the forecast",async()=>{
     const result=await buildFormalSandboxRunV2({...digitalLifeInput(),digitalLifeRules:digitalLifeRules()});
     expect(result.ok).toBe(true);if(!result.ok)return;
     const before=JSON.stringify(result.bundle);
     const recordedAt="2026-11-10T04:00:00.000Z";
     const target=outcomeTargets(result.bundle,recordedAt,true)[0]!;
     const observations=target.conditions.map(c=>({key:c.key,value:c.kind==="update_relation_signal"?"negative" as const:c.expectedValue,occurred_at:"2026-10-20T04:00:00.000Z"}));
-    const built=await buildObservedOutcome(result.bundle,"2026-10-06T03:59:59.999Z",{target_key:target.key,observed:"uncertain",observations,evidence_summary:"本人记录的询问后回应与原条件不同",uncertainty:"medium",confirmed_user_observation:true,correction:{rule_key:"rule-2",confirmed_for_next_run:true},idempotency_key:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"},recordedAt);
-    expect(built.artifacts).toHaveLength(0);
+    const note = { target_key: target.key, observed: "uncertain" as const, observations, evidence_summary: "本人记录的询问后回应与原条件不同", uncertainty: "medium" as const, confirmed_user_observation: true as const, idempotency_key:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" };
+    const storedAt = "2026-10-06T03:59:59.999Z";
+    expect(target.correctionAllowed).toBe(false);
+    await expect(buildObservedOutcome(result.bundle, storedAt, { ...note, correction: {rule_key:"rule-2", confirmed_for_next_run:true} }, recordedAt)).rejects.toThrow("invalid_correction");
+    const built = await buildObservedOutcome(result.bundle, storedAt, note, recordedAt);
     expect(built.criteriaComparison.status).toBe("not_recorded");
-    expect(built.correction?.nextValue).toBe("negative");
+    expect(built.correction).toBeNull();
     expect(JSON.stringify(result.bundle)).toBe(before);
   },60_000);
   it("uses a source-bound confirmed correction to change controlled next-run response Events",async()=>{

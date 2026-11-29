@@ -137,8 +137,8 @@ describe("Complete frozen History comparison", () => {
   it("renders summary, side-specific original values, accessible disclosures and Result entries without internal keys", () => {
     const a = richProjection(); const b = richProjection(); b.realityProfile.structuredResources[0].available = 9;
     const html = renderToStaticMarkup(createElement(archive.HistoryComparisonPanel, { columns: [{ run: { id: "private-left", status: "completed" }, projection: a }, { run: { id: "private-right", status: "completed" }, projection: b }] }));
-    for (const text of ["分类差异摘要", "相同内容", "差异", "一侧未记录", "仅顺序不同", "查看左右原值", "反馈作为后续Run记录输入，真实校准效果未完成", "资源量", "上限", "周期消耗", "截止", "背景维度 14", "明确未知", "象征", "非因果"]) expect(html).toContain(text);
-    expect(html).toContain("<details"); expect(html).toContain("打开此 Run 结果与回填入口");
+    for (const text of ["分类差异摘要", "相同内容", "差异", "一侧未记录", "仅顺序不同", "查看左右原值", "后续反馈会保留在回访记录中", "资源量", "上限", "周期消耗", "截止", "背景维度 14", "明确未知", "象征", "非因果"]) expect(html).toContain(text);
+    expect(html).toContain("<details"); expect(html).toContain("打开这份结果与现实观察");
     for (const key of ["person-1", "claim-1", "background-1", "relation-1", "study-time", "birthDate", "2000-01-01"]) expect(html).not.toContain(key);
   });
 });

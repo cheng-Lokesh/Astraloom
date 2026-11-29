@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Figma exports are reference artifacts, not application class names. */
+@source not "../../output/figma-prototype-audit";
 
 @keyframes formal-status-pulse {
   0%, 100% { opacity: 0.45; transform: scale(0.82); }

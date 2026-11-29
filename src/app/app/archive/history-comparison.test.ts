@@ -83,12 +83,12 @@ describe("History comparison", () => {
   it("renders the frozen profile, explicit unknowns, steps, and conditional claims in two stable columns", () => {
     const Panel = exported<(props: { columns: ColumnTuple }) => React.ReactElement>("HistoryComparisonPanel");
     const html = renderToStaticMarkup(createElement(Panel, { columns: [{ run: firstRun, projection: firstProjection }, { run: secondRun, projection: secondProjection }] }));
-    expect(html).toContain("Revision 3");
+    expect(html).toContain("资料版本 3");
     expect(html).toContain("明确未知");
-    expect(html).toContain("此历史 Run 未记录 Reality Profile 快照");
+    expect(html).toContain("这份历史未记录现实资料快照");
     expect(html).toContain("First outcome step");
     expect(html).toContain("Second outcome");
-    expect(html).toContain("Seed 或 Relation Graph 可能不同");
+    expect(html).toContain("初始处境或关系网络可能不同");
     expect(html.indexOf("First outcome")).toBeLessThan(html.indexOf("Second outcome"));
     expect(html).not.toContain(firstRun.id);
     expect(html).not.toContain(secondRun.id);

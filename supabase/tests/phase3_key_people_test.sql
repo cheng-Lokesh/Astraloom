@@ -144,19 +144,19 @@ select lives_ok($$
   select * from public.mutate_key_people_phase3(
     (select id from public.seed_contexts where submission_key = '33333333-3333-4333-8333-333333333333'),
     '55555555-5555-4555-8555-555555555555',
-    jsonb_build_array(jsonb_build_object('type', 'confirm', 'person_id', (select id::text from public.key_people limit 1)))
+    jsonb_build_array(jsonb_build_object('type', 'confirm', 'person_id', (select id::text from public.key_people where display_name='Manager')))
   )
 $$, 'candidate can be confirmed');
-select is((select status::text from public.key_people limit 1), 'confirmed', 'low confidence is not silently confirmed but explicit confirmation succeeds');
+select is((select status::text from public.key_people where display_name='Manager'), 'confirmed', 'low confidence is not silently confirmed but explicit confirmation succeeds');
 
 select lives_ok($$
   select * from public.mutate_key_people_phase3(
     (select id from public.seed_contexts where submission_key = '33333333-3333-4333-8333-333333333333'),
     '56565656-5656-4565-8565-565656565656',
-    jsonb_build_array(jsonb_build_object('type', 'rename', 'person_id', (select id::text from public.key_people limit 1), 'display_name', 'Primary Manager'))
+    jsonb_build_array(jsonb_build_object('type', 'rename', 'person_id', (select id::text from public.key_people where display_name='Manager'), 'display_name', 'Primary Manager'))
   )
 $$, 'confirmed person can be renamed');
-select is((select display_name from public.key_people limit 1), 'Primary Manager', 'rename persists inside the owner Seed');
+select is((select display_name from public.key_people where status='confirmed'), 'Primary Manager', 'rename persists inside the owner Seed');
 reset role;
 select ok((
   select field_sources->>'display_name' = 'user_confirmed'
@@ -170,7 +170,7 @@ select throws_ok($$
   select * from public.mutate_key_people_phase3(
     (select id from public.seed_contexts where submission_key = '33333333-3333-4333-8333-333333333333'),
     '57575757-5757-4575-8575-575757575757',
-    jsonb_build_array(jsonb_build_object('type', 'confirm', 'person_id', (select id::text from public.key_people limit 1)))
+    jsonb_build_array(jsonb_build_object('type', 'confirm', 'person_id', (select id::text from public.key_people where display_name='Primary Manager')))
   )
 $$, 'P0001', 'invalid_people_transition', 'illegal confirmed-to-confirmed transition is rejected');
 select throws_ok($$
@@ -260,8 +260,8 @@ select is((
   where seed_context_id = (
     select id from public.seed_contexts where submission_key = '91919191-9191-4191-8191-919191919191'
   )
-    and display_name in ('Current manager', 'Recruiter')
-), 2::bigint, 'Unicode manager and recruiter keywords map to two conservative candidates');
+    and display_name in ('上级', '招聘')
+), 2::bigint, 'Explicit Unicode participant labels retain their own names');
 
 select set_config('test.phase3_foreign_seed', (select id::text from public.seed_contexts where submission_key = '33333333-3333-4333-8333-333333333333'), true);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000d001', true);

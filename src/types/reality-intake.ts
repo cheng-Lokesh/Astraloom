@@ -123,6 +123,7 @@ export type RealityIntakeLlmExtraction = {
   model: string;
   promptVersion: string;
   primaryDomain: RealityIntakePrimaryDomain;
+  proposedActions?: string[];
   groundedRealityNodes: RealityIntakeExtractionNode[];
   groundedRealityPressures: RealityIntakeExtractionPressure[];
   externalInfoNeeded: boolean;

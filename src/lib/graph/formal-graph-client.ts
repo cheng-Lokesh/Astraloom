@@ -14,7 +14,7 @@ const weightsSchema = z.object({ trust: weightSchema, hostility: weightSchema, d
 const graphSchema = z.object({ id: z.string().uuid(), agent_snapshot_id: z.string().uuid(), version: z.literal("phase3-graph-snapshot-v1"), graph_locked: z.boolean(), locked_at: z.string().datetime({ offset: true }).nullable(), safety_level: z.enum(["safe", "caution"]), error_code: z.null() }).strict().superRefine((value, context) => {
   if (value.graph_locked !== (value.locked_at !== null)) context.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid lock result" });
 });
-const edgeSchema = z.object({ id: z.string().uuid(), graph_snapshot_id: z.string().uuid(), agent_snapshot_id: z.string().uuid(), from_agent_id: z.string().uuid(), to_agent_id: z.string().uuid(), version: z.literal("phase3-graph-snapshot-v1"), relationship_type: z.enum(["professional", "personal", "family", "support", "competitive"]), weights: weightsSchema, confidence: z.number().int().min(0).max(100), evidence_refs: z.array(evidenceSchema).min(1).max(32), safety_level: z.enum(["safe", "caution"]) }).strict();
+const edgeSchema = z.object({ id: z.string().uuid(), graph_snapshot_id: z.string().uuid(), agent_snapshot_id: z.string().uuid(), from_agent_id: z.string().uuid(), to_agent_id: z.string().uuid(), version: z.literal("phase3-graph-snapshot-v1"), relationship_type: z.enum(["professional", "personal", "family", "support", "competitive", "participant"]), weights: weightsSchema, confidence: z.number().int().min(0).max(100), evidence_refs: z.array(evidenceSchema).min(1).max(32), safety_level: z.enum(["safe", "caution"]) }).strict();
 const readGraphResponseSchema = z.object({ ok: z.literal(true), error_code: z.null(), trace_id: z.string(), graph: graphSchema.nullable(), edges: z.array(edgeSchema) }).strict();
 const generatedGraphResponseSchema = z.object({ ok: z.literal(true), error_code: z.null(), idempotent: z.boolean(), graph: graphSchema, edges: z.array(edgeSchema) }).strict();
 const lockedGraphResponseSchema = z.object({ ok: z.literal(true), error_code: z.null(), trace_id: z.string(), idempotent: z.boolean(), graph: graphSchema }).strict();
@@ -52,14 +52,19 @@ function validAgents(snapshot: z.infer<typeof snapshotSchema> | null, agents: Fo
 }
 function validGraph(graph: FormalGraph | null, edges: FormalGraphEdge[], snapshot: z.infer<typeof snapshotSchema> | null, agents: FormalGraphAgent[]) {
   if (!graph) return edges.length === 0;
-  if (!snapshot || !edges.length || graph.agent_snapshot_id !== snapshot.id || graph.safety_level !== snapshot.safety_level || edges.some((edge) => {
+  if (!snapshot || graph.agent_snapshot_id !== snapshot.id || graph.safety_level !== snapshot.safety_level || edges.some((edge) => {
     const from = agents.find((agent) => agent.id === edge.from_agent_id);
     const to = agents.find((agent) => agent.id === edge.to_agent_id);
     return edge.graph_snapshot_id !== graph.id || edge.agent_snapshot_id !== graph.agent_snapshot_id || edge.safety_level !== graph.safety_level || edge.from_agent_id === edge.to_agent_id || !from || !to || (from.agent_type === "user_core") === (to.agent_type === "user_core");
   })) return false;
   const pairs = new Set<string>();
-  const hasNpcEvidenceEdge = edges.some((edge) => agents.some((agent) => agent.id === edge.to_agent_id && agent.agent_type === "npc") || agents.some((agent) => agent.id === edge.from_agent_id && agent.agent_type === "npc"));
-  return hasNpcEvidenceEdge && !edges.some((edge) => { const pair = [edge.from_agent_id, edge.to_agent_id].sort().join(":"); if (pairs.has(pair)) return true; pairs.add(pair); return false; });
+  // Every non-core actor has exactly one evidenced connection to the core.
+  return edges.length === agents.length - 1 && !edges.some((edge) => {
+    const pair = [edge.from_agent_id, edge.to_agent_id].sort().join(":");
+    if (pairs.has(pair)) return true;
+    pairs.add(pair);
+    return false;
+  });
 }
 async function jsonBody(response: Response): Promise<unknown> { return response.json().catch(() => null); }
 
@@ -72,8 +77,8 @@ export class FormalGraphController {
   availableSeeds: z.infer<typeof seedSchema>[] = [];
   state: FormalGraphState = { phase: "loading", seed: null, snapshot: null, agents: [], graph: null, edges: [], notice: null, pendingGeneration: false, pendingLock: false };
   constructor({ fetcher, newId }: { fetcher: FormalGraphFetch; newId: () => string }) { this.fetcher = fetcher; this.newId = newId; }
-  get canGenerate() { return this.state.phase === "ready" && !this.inFlight && !this.state.graph?.graph_locked && this.state.agents.some((agent) => agent.agent_type === "npc"); }
-  get canLock() { return this.state.phase === "ready" && !this.inFlight && Boolean(this.state.graph && !this.state.graph.graph_locked && this.state.edges.length); }
+  get canGenerate() { return this.state.phase === "ready" && !this.inFlight && !this.state.graph?.graph_locked && this.state.agents.some((agent) => agent.agent_type === "user_core"); }
+  get canLock() { return this.state.phase === "ready" && !this.inFlight && Boolean(this.state.graph && !this.state.graph.graph_locked && this.state.snapshot); }
 
   async recover(requestedSeedId?: string) {
     const existing = ["ready", "blocked", "downgraded"].includes(this.state.phase) ? this.state : null;

@@ -6,17 +6,22 @@ import { Button, SurfaceCard } from "@/components/ui-foundation";
 import { createFormalSandboxClient } from "@/lib/formal-sandbox/client";
 import type { FormalOutcomeInput, FormalOutcomeProjection, FormalOutcomeTarget } from "@/lib/formal-sandbox/outcomes/contracts";
 import { observationNeedsTime } from "@/lib/formal-sandbox/outcomes/observation-time";
+import type { FormalSandboxResultProjection } from "@/lib/formal-sandbox/client";
+import type { FormalWatchpoint, FormalRunWatchpoints } from "@/lib/formal-sandbox/outcomes/watchpoint-contracts";
+import { RunWatchpoints } from "@/app/app/simulation/result/run-watchpoints";
+import { RevisitSummary } from "./revisit-summary";
 
 type Observed = FormalOutcomeInput["observed"];
 type Value = FormalOutcomeInput["observations"][number]["value"];
 export type OutcomeDraft = { observed: Observed | null; occurredAt: string; conditionTimes: Record<string, string>; evidenceSummary: string; uncertainty: "low" | "medium" | "high"; confirmed: boolean; values: Record<string, Value>; correctionRuleKey: string; correctionConfirmed: boolean; unknown: boolean };
 export const initialOutcomeDraft: OutcomeDraft = { observed: null, occurredAt: "", conditionTimes: {}, evidenceSummary: "", uncertainty: "high", confirmed: false, values: {}, correctionRuleKey: "", correctionConfirmed: false, unknown: false };
-type DraftAction = { type: "target" | "unknown" | "recover" | "saved" } | { type: "edit"; field: keyof OutcomeDraft; value: OutcomeDraft[keyof OutcomeDraft] };
+type DraftAction = { type: "target" | "unknown" | "recover" | "saved" } | { type: "restore"; draft: OutcomeDraft } | { type: "edit"; field: keyof OutcomeDraft; value: OutcomeDraft[keyof OutcomeDraft] };
 export function outcomeDraftReducer(state: OutcomeDraft, action: DraftAction): OutcomeDraft {
   if (action.type === "saved") return initialOutcomeDraft;
   if (action.type === "unknown") return { ...state, unknown: true };
   if (action.type === "recover") return state;
   if (state.unknown) return state;
+  if (action.type === "restore") return action.draft;
   if (action.type === "target") return initialOutcomeDraft;
   if (action.type === "edit") return { ...state, [action.field]: action.value, ...(["observed", "values", "conditionTimes"].includes(action.field) ? { correctionRuleKey: "" } : {}), ...(["observed", "values", "conditionTimes", "correctionRuleKey"].includes(action.field) ? { correctionConfirmed: false } : {}) };
   return state;
@@ -59,11 +64,13 @@ function validDraft(target: FormalOutcomeTarget | undefined, draft: OutcomeDraft
   return true;
 }
 type Phase = "loading" | "error" | "ready" | "saving" | "unknown";
-export function OutcomeObservationsView({ projection, draft, targetKey, phase, message = "", nextRunHref, onTargetChange, onDraftChange, onSave, onRetry, onRecover }: { projection: FormalOutcomeProjection | null; draft: OutcomeDraft; targetKey: string; phase: Phase; message?: string; nextRunHref?: string; onTargetChange: (key: string) => void; onDraftChange: (action: DraftAction) => void; onSave: () => void; onRetry: () => void; onRecover: () => void }) {
+export function OutcomeObservationsView({ projection, result, draft, targetKey, groupKey, focusGroup = false, phase, message = "", nextRunHref, onRecordWatchpoint, onTargetChange, onDraftChange, onSave, onRetry, onRecover }: { projection: FormalOutcomeProjection | null; result?: FormalSandboxResultProjection; draft: OutcomeDraft; targetKey: string; groupKey?: string; focusGroup?: boolean; phase: Phase; message?: string; nextRunHref?: string; onRecordWatchpoint?: (point: FormalWatchpoint) => void; onTargetChange: (key: string) => void; onDraftChange: (action: DraftAction) => void; onSave: () => void; onRetry: () => void; onRecover: () => void }) {
   const id = useId();
   const target = projection?.targets.find(item => item.key === targetKey);
-  const locked = phase === "saving" || draft.unknown;
-  const [navigation, setNavigation] = useState({ targetKey, index: 0, reviewing: false });
+  const locked = phase === "saving" || phase === "loading" || phase === "error" || draft.unknown;
+  const [navigation, setNavigation] = useState({ targetKey, index: Math.max(0, target?.review?.groups.findIndex(item => item.key === groupKey) ?? 0), reviewing: false });
+  const groupHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (focusGroup) { groupHeading.current?.scrollIntoView({ block: "center", behavior: "instant" }); groupHeading.current?.focus({ preventScroll: true }); } }, [focusGroup]);
   const groups = target?.review?.groups ?? [];
   const index = navigation.targetKey === targetKey ? Math.min(navigation.index, Math.max(0, groups.length - 1)) : 0;
   const reviewing = navigation.targetKey === targetKey && navigation.reviewing;
@@ -83,6 +90,8 @@ export function OutcomeObservationsView({ projection, draft, targetKey, phase, m
     {phase === "loading" ? <p role="status" className="mt-4 animate-pulse motion-reduce:animate-none">正在读取事前锁定条件与观察记录…</p> : null}
     {phase === "error" ? <p role="alert" className="mt-4">暂时无法读取观察条件。请重新读取，本次模拟结果仍可查看。</p> : null}
     {projection ? <>
+      <RevisitSummary projection={projection} prefix={id} />
+      <div id={`${id}-criteria`} tabIndex={-1} className="scroll-mt-6"><RunWatchpoints outcomes={projection} result={result} locked={locked} onRecord={point => onRecordWatchpoint?.(point)} /></div>
       <p className="mt-4 text-sm">{projection.calibration.status === "insufficient_data" ? "样本不足" : "已记录有限的回测样本"}：校准可用样本（由服务端核对）{projection.calibration.sampleCount}，最低需要 {projection.calibration.minimumSampleSize}。此页面不将模拟频率改称现实发生概率。</p>
       {!projection.targets.length ? <p className="mt-4 text-sm">此运行暂无可回填的主路径条件目标。已有结果评价仍可使用。</p> : <>
         <label className="mt-5 block" htmlFor={`${id}-target`}>观察目标 · 本人主路径<select id={`${id}-target`} value={targetKey} disabled={locked} onChange={event => onTargetChange(event.target.value)} className={control}>{projection.targets.map((item, index) => <option key={item.key} value={item.key}>目标 {index + 1} · {item.label}</option>)}</select></label>
@@ -92,7 +101,7 @@ export function OutcomeObservationsView({ projection, draft, targetKey, phase, m
           {target.status === "not_observable" ? <p className="text-sm leading-6">不可评分：{target.reason ?? "此目标没有可核对的事前锁定条件"}。{target.canRecordTypedObservation ? "仅保留本人观察，不对整组条件评分。具体条件已知不表示整组情景已在现实发生。" : "仅保存观察说明，不补写事前预测。"}</p> : null}
           {target.canRecordTypedObservation ? <>
             {progressive ? <section aria-label="逐项复盘进度" className="border-y border-white/15 py-4"><h3 className="font-semibold">{target.review?.title}</h3><p role="status" className="mt-2 text-sm">已填 {known.length} 项 · 未知 {unknownCount} 项 · 待观察 {pendingCount} 项</p><p className="mt-1 text-sm text-[var(--text-secondary)]">可以只记录已知部分。未填写的项目会以未知保存，不会从模拟结果补全。</p><div className="mt-3 flex flex-wrap gap-2">{groups.map((group, position) => <button key={group.key} type="button" disabled={locked} aria-pressed={!reviewing && index === position} onClick={() => navigate(position)} className="min-h-11 rounded-md border border-white/20 px-3 text-sm focus-visible:outline focus-visible:outline-2 disabled:opacity-60">{group.label}</button>)}</div></section> : null}
-            <h3 className="font-semibold">{target.status === "observable" ? "完整条件列表" : "可记录的本人观察条件"}</h3>
+            <h3 ref={groupHeading} tabIndex={-1} className="scroll-mt-6 font-semibold focus-visible:outline focus-visible:outline-2">{progressive && !reviewing ? `记录实际情况 · ${groups[index]?.label}` : target.status === "observable" ? "完整条件列表" : "可记录的本人观察条件"}</h3>
             {target.status === "observable" ? <p className="text-sm leading-6">“已发生”表示这组条件全部吻合实际观察。至少一个条件不同且完整窗口结束后，才可选择“未发生”；尚未看清或窗口未结束时请选择“不确定”。</p> : null}
             <div className="space-y-4">{target.conditions.filter(condition => !progressive || !reviewing && groups[index]?.conditionKeys.includes(condition.key)).map((condition) => <label key={condition.key} className="block text-sm leading-6">条件 {target.conditions.indexOf(condition) + 1} · {condition.label}<span className="block text-[var(--text-secondary)]">事前现实条件：{outcomeValueLabel(condition.expectedValue)}</span>
               {condition.actorLabel || condition.resourceLabel ? <span className="block text-[var(--text-secondary)]">{condition.actorLabel ? `对应行动者：${condition.actorLabel}` : ""}{condition.resourceLabel ? ` · 对应资源：${condition.resourceLabel}` : ""} · 条件顺序 {condition.sequence}</span> : null}
@@ -116,7 +125,7 @@ export function OutcomeObservationsView({ projection, draft, targetKey, phase, m
           <Button variant="onDark" disabled={locked || progressive && !reviewing || !validDraft(target, draft)} loading={phase === "saving"} loadingLabel="正在保存观察" onClick={onSave} className="!w-auto px-4 py-3">保存本人观察</Button>
         </div> : null}
       </>}
-      <section className="mt-6 border-t border-white/15 pt-5"><h3 className="font-semibold">已保存的本人观察</h3><p className="mt-2 text-sm">每次记录独立保留；不会改写原条件结论或旧观察。</p>{projection.history.length ? <ol className="mt-3 space-y-4">{projection.history.map(item => {
+      <section id={`${id}-saved`} tabIndex={-1} className="mt-6 scroll-mt-6 border-t border-white/15 pt-5"><h3 className="font-semibold">已保存的本人观察</h3><p className="mt-2 text-sm">每次记录独立保留；不会改写原条件结论或旧观察。</p>{projection.history.length ? <ol className="mt-3 space-y-4">{projection.history.map(item => {
         const frozenTarget = projection.targets.find(target => target.key === item.targetKey);
         return <li key={item.key} className="break-words text-sm leading-6"><p>{frozenTarget?.label ?? "历史观察目标"} · {observations[item.observed]} · 本人观察</p><p>{item.evidenceSummary}</p>
           <p className="mt-2 font-medium">具体事实条件对照 · {criteriaComparisons[item.criteriaComparison.status]}</p>
@@ -136,10 +145,15 @@ export function OutcomeObservationsView({ projection, draft, targetKey, phase, m
   </SurfaceCard>;
 }
 
-export function OutcomeObservations({ runId }: { runId: string }) {
-  return <OutcomeObservationsForRun key={runId} runId={runId} />;
+type WatchpointState = { runId: string; points?: FormalRunWatchpoints };
+export function OutcomeObservations({ runId, result, onWatchpoints }: { runId: string; result?: FormalSandboxResultProjection; onWatchpoints?: (state: WatchpointState) => void }) {
+  const [runs, setRuns] = useState([runId]);
+  if (!runs.includes(runId)) setRuns([...runs, runId]);
+  const visibleRuns = runs.includes(runId) ? runs : [...runs, runId];
+  // Keep each visited Run mounted within this session so an unresolved request cannot be lost or rebound.
+  return <>{visibleRuns.map(id => <div key={id} hidden={id !== runId}><OutcomeObservationsForRun runId={id} result={id === runId ? result : undefined} active={id === runId} onWatchpoints={onWatchpoints} /></div>)}</>;
 }
-function OutcomeObservationsForRun({ runId }: { runId: string }) {
+function OutcomeObservationsForRun({ runId, result, active, onWatchpoints }: { runId: string; result?: FormalSandboxResultProjection; active: boolean; onWatchpoints?: (state: WatchpointState) => void }) {
   const [projection, setProjection] = useState<FormalOutcomeProjection | null>(null);
   const [targetKey, setTargetKey] = useState("");
   const [draft, dispatch] = useReducer(outcomeDraftReducer, initialOutcomeDraft);
@@ -150,20 +164,40 @@ function OutcomeObservationsForRun({ runId }: { runId: string }) {
   const sequence = useRef(0);
   const inFlight = useRef(false);
   const pending = useRef<FormalOutcomeInput | null>(null);
+  const drafts = useRef<Record<string, OutcomeDraft>>({});
+  const [selection, setSelection] = useState({ groupKey: "", revision: 0, focus: false });
+  useEffect(() => { if (active) onWatchpoints?.({ runId, points: phase === "error" ? undefined : projection?.watchpoints }); }, [active, onWatchpoints, phase, projection, runId]);
+  function selectTarget(key: string, groupKey = "", focus = false) {
+    if (inFlight.current || draft.unknown || phase === "error" || phase === "loading" || !projection?.targets.some(item => item.key === key)) return;
+    if (key !== targetKey) { drafts.current[targetKey] = draft; dispatch({ type: "restore", draft: drafts.current[key] ?? initialOutcomeDraft }); }
+    setTargetKey(key); setSelection(current => ({ groupKey, revision: current.revision + 1, focus }));
+    setMessage("未保存的输入保留在各自观察目标中；切换项目不会自动填写实际值或确认。");
+  }
+  useEffect(() => {
+    function recordEvent(event: Event) {
+      const detail = (event as CustomEvent).detail;
+      if (!active || !detail || detail.runId !== runId || detail.pathKey !== "main") return;
+      const point = projection?.watchpoints?.items.find(item => item.simulation.sampleKey === detail.sampleKey && item.simulation.stepKey === detail.stepKey);
+      if (point) selectTarget(point.targetKey, point.reviewGroupKey, true);
+      else { setMessage("这一步不属于本次已冻结的代表采样检查点。请在检查点区核对可支持的观察标准；不会改选其他采样或预填实际情况。"); }
+    }
+    window.addEventListener("astraloom:record-watchpoint", recordEvent);
+    return () => window.removeEventListener("astraloom:record-watchpoint", recordEvent);
+  });
   useEffect(() => {
     const request = ++sequence.current;
     void createFormalSandboxClient().outcomes(runId).then(response => {
       if (request !== sequence.current) return;
-      if (!response.ok) { setPhase("error"); return; }
+      if (!response.ok) { setProjection(null); setPhase("error"); return; }
       setProjection(response.data.outcomes);
       setTargetKey(current => response.data.outcomes.targets.some(item => item.key === current) ? current : response.data.outcomes.targets[0]?.key ?? "");
       setPhase("ready");
-    }).catch(() => { if (request === sequence.current) setPhase("error"); });
+    }).catch(() => { if (request === sequence.current) { setProjection(null); setPhase("error"); } });
     return () => { sequence.current += 1; };
   }, [runId, reload]);
   async function save() {
     const target = projection?.targets.find(item => item.key === targetKey);
-    if (inFlight.current || (!pending.current && !validDraft(target, draft))) return;
+    if (inFlight.current || (!pending.current && (phase === "loading" || phase === "error" || !validDraft(target, draft)))) return;
     if (!pending.current && target) {
       pending.current = { target_key: target.key, observed: target.status === "not_observable" ? "uncertain" : draft.observed!, ...(draft.observed === "occurred" && target.status === "observable" ? { occurred_at: new Date(draft.occurredAt).toISOString() } : {}), evidence_summary: draft.evidenceSummary.trim(), uncertainty: draft.uncertainty, confirmed_user_observation: true, observations: target.canRecordTypedObservation ? target.conditions.map(item => ({ key: item.key, value: draft.values[item.key] ?? null, ...(observationNeedsTime(item, draft.values[item.key] ?? null, target.criteriaVersion) ? { occurred_at: new Date(draft.conditionTimes[item.key]).toISOString() } : {}) })) : [], ...(draft.correctionRuleKey && draft.correctionConfirmed ? { correction: { rule_key: draft.correctionRuleKey, confirmed_for_next_run: true as const } } : {}), idempotency_key: crypto.randomUUID() };
     }
@@ -174,7 +208,8 @@ function OutcomeObservationsForRun({ runId }: { runId: string }) {
       const response = await createFormalSandboxClient().saveOutcome(runId, pending.current);
       if (request !== sequence.current) return;
       if (!response.ok) {
-        if (response.status >= 500 || response.errorCode === "request_failed" || response.errorCode === "invalid_response") throw new Error("unknown");
+        // An auth response cannot settle whether the original ambiguous append was persisted.
+        if (draft.unknown || response.status === 401 || response.status === 403 || response.status >= 500 || response.errorCode === "request_failed" || response.errorCode === "invalid_response") throw new Error("unknown");
         pending.current = null; setPhase("ready");
         setMessage(response.errorCode === "observation_window_open" ? "完整窗口尚未结束，请重新读取后选择不确定。" : "观察未被接受。请检查发生时间、完整条件及简述后重试。");
         return;
@@ -183,6 +218,8 @@ function OutcomeObservationsForRun({ runId }: { runId: string }) {
       // A successful same-key replay is authoritative even after an ambiguous response.
       setProjection(response.data.outcomes);
       dispatch({ type: "saved" });
+      delete drafts.current[targetKey];
+      setSelection(current => ({ groupKey: "", revision: current.revision + 1, focus: false }));
       setSavedVersion(value => value + 1);
       setMessage("本人观察已保存；原模拟结果不变。下一次运行仍需另行选择条件修正。");
       setPhase("ready");
@@ -190,5 +227,6 @@ function OutcomeObservationsForRun({ runId }: { runId: string }) {
       if (request === sequence.current) { dispatch({ type: "unknown" }); setPhase("unknown"); setMessage("保存结果暂时未知。你的原内容与请求已保留；请重试原观察保存以恢复结果，期间不能修改或新增记录。"); }
     } finally { inFlight.current = false; }
   }
-  return <OutcomeObservationsView key={`${targetKey}-${savedVersion}`} projection={projection} targetKey={targetKey} draft={draft} phase={phase} message={message} nextRunHref={savedVersion > 0 && /^[0-9a-f-]{36}$/i.test(runId) ? `/app/start?revise_run=${encodeURIComponent(runId)}` : undefined} onTargetChange={key => { if (inFlight.current || draft.unknown) return; setTargetKey(key); dispatch({ type: "target" }); setMessage(""); }} onDraftChange={dispatch} onSave={() => void save()} onRecover={() => void save()} onRetry={() => { setPhase("loading"); setReload(value => value + 1); }} />;
+  if (!active) return null;
+  return <OutcomeObservationsView key={`${targetKey}-${savedVersion}-${selection.revision}`} projection={projection} result={result} groupKey={selection.groupKey} focusGroup={selection.focus} targetKey={targetKey} draft={draft} phase={phase} message={message} nextRunHref={savedVersion > 0 && /^[0-9a-f-]{36}$/i.test(runId) ? `/app/start?revise_run=${encodeURIComponent(runId)}` : undefined} onRecordWatchpoint={point => selectTarget(point.targetKey, point.reviewGroupKey, true)} onTargetChange={key => selectTarget(key)} onDraftChange={dispatch} onSave={() => void save()} onRecover={() => void save()} onRetry={() => { setPhase("loading"); setReload(value => value + 1); }} />;
 }

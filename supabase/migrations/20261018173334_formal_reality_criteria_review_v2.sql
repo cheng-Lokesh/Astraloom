@@ -41,7 +41,7 @@ begin
     or (criteria->>'frozenAt')::timestamptz is distinct from (frozen->>'lockedAt')::timestamptz
     or coalesce(criteria->>'criteriaFingerprint','')!~'^[a-f0-9]{64}$'
     or coalesce(criteria->>'sourceFingerprint','')!~'^[a-f0-9]{64}$'
-    or jsonb_typeof(criteria->'targets') is distinct from 'array' or jsonb_array_length(criteria->'targets')>case when criteria->>'version'='formal-reality-criteria-v1' then 100 else 32 end
+    or jsonb_typeof(criteria->'targets') is distinct from 'array' or jsonb_array_length(criteria->'targets')>(case when criteria->>'version'='formal-reality-criteria-v1' then 100 else 32 end)
     or exists(select 1 from jsonb_array_elements(criteria->'targets')t where
       jsonb_typeof(t->'conditions') is distinct from 'array' or jsonb_array_length(t->'conditions') not between 1 and 32
       or jsonb_typeof(t#>'{observationWindow,startAt}') is distinct from 'string'

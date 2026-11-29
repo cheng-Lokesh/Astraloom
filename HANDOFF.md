@@ -1,5 +1,7 @@
 # MiroFish Handoff
 
+> 历史工程记录。开始当前项目工作时，先读[产品总纲](PRODUCT.md)；本文中的阶段、路径和任务指针仅供追溯。
+
 Date: 2026-05-27
 
 This handoff is for starting a fresh Codex conversation in:

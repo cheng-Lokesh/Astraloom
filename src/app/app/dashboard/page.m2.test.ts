@@ -40,8 +40,8 @@ describe("My Sandbox dashboard behavior", () => {
     expect(html).toContain("关键人物 · collaborator");
     expect(html).toContain("Scenario owner → Current collaborator");
     expect(html).toContain("尚未建模");
-    expect(html).toContain("开始下一次 Run");
-    expect(html).toContain("Reality Profile");
+    expect(html).toContain("开始下一次推演");
+    expect(html).toContain("现实资料与依据");
     expect(html).toContain("目标");
     expect(html).toContain("价值观");
     expect(html).toContain("人生主题");
@@ -50,7 +50,7 @@ describe("My Sandbox dashboard behavior", () => {
     expect(html).toContain("数字生命模型维度");
     expect(html).toContain("财富结构");
     expect(html).toContain("人生阶段");
-    expect(html).toContain("World State");
+    expect(html).toContain("当前状态与模拟变化");
     expect(html).toContain("事实");
     expect(html).toContain("协作变化");
     expect(html).toContain("可协调的支持有限");
@@ -95,6 +95,6 @@ describe("My Sandbox dashboard behavior", () => {
     expect(html).toContain("2026年12月01日 08:00（北京时间，UTC+8）");
     expect(html).toMatch(/datetime="2026-12-01T00:00:00.000Z"/i);
     expect(html).not.toMatch(/weekly-time|monthly-budget|project-deadline/);
-    expect(html).toContain("目前没有当前正式链的已确认资料或受控事件支持");
+    expect(html).toContain("这些部分尚无已确认资料或模拟事件支持");
   });
 });

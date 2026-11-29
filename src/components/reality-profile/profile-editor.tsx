@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { ProfileEditorSection } from "./dimension-overview";
 import { createUnknownRealityProfileField, type RealityProfileDraft, type RealityProfileField, type RealityProfileLifeModelDomains, type RealityProfileWorldInputs } from "@/lib/reality-profile/profile";
 
 type ReviewRenderer = (key: string, label: string) => ReactNode;
@@ -31,7 +32,7 @@ const lifeModelDomainLabels: Record<LifeModelDomainKey, string> = {
 };
 
 
-export function RealityProfileEditor({ profile, disabled, onChange, renderReview, renderRateReview }: { profile: RealityProfileDraft; disabled: boolean; onChange: (profile: RealityProfileDraft) => void; renderReview?: ReviewRenderer; renderRateReview?: ReviewRenderer }) {
+export function RealityProfileEditor({ profile, disabled, onChange, renderReview, renderRateReview, dimension }: { profile: RealityProfileDraft; disabled: boolean; onChange: (profile: RealityProfileDraft) => void; renderReview?: ReviewRenderer; renderRateReview?: ReviewRenderer; dimension?: ProfileEditorSection }) {
   const setProfile = (update: (current: RealityProfileDraft) => RealityProfileDraft) => onChange(update(profile));
   const updateScalar = (key: ScalarKey, field: RealityProfileField) => {
     setProfile(current => ({ ...current, [key]: field }));
@@ -66,14 +67,14 @@ export function RealityProfileEditor({ profile, disabled, onChange, renderReview
 
   return (
     <div className="mt-8 space-y-6">
-      {(Object.keys(scalarLabels) as ScalarKey[]).map(key => <section key={key} className="border-y border-white/10 py-5">
+      {(Object.keys(scalarLabels) as ScalarKey[]).filter(key => !dimension || key === dimension).map(key => <section key={key} className="border-y border-white/10 py-5">
         <h2 className="text-xl font-semibold text-[var(--text-primary)]">{scalarLabels[key]}</h2>
         <FieldEditor title={scalarLabels[key]} field={profile[key]} disabled={disabled} onChange={field => updateScalar(key, field)} />
         {renderReview?.(key, scalarLabels[key])}
       </section>)}
-      <WorldInputsEditor inputs={profile.worldInputs} disabled={disabled} onChange={updateWorldInputs} renderReview={renderReview} renderRateReview={renderRateReview} />
-      <LifeModelDomainsEditor domains={profile.lifeModelDomains} disabled={disabled} onChange={updateLifeModelDomains} onUpdateItem={updateLifeModelDomain} renderReview={renderReview} />
-      {(Object.keys(listLabels) as ListKey[]).map(key => <section key={key} className="border-y border-white/10 py-5">
+      {!dimension || dimension === "worldInputs" ? <WorldInputsEditor inputs={profile.worldInputs} disabled={disabled} onChange={updateWorldInputs} renderReview={renderReview} renderRateReview={renderRateReview} /> : null}
+      {!dimension || dimension in lifeModelDomainLabels ? <LifeModelDomainsEditor domains={profile.lifeModelDomains} disabled={disabled} onChange={updateLifeModelDomains} onUpdateItem={updateLifeModelDomain} renderReview={renderReview} dimension={dimension as LifeModelDomainKey | undefined} /> : null}
+      {(Object.keys(listLabels) as ListKey[]).filter(key => !dimension || key === dimension).map(key => <section key={key} className="border-y border-white/10 py-5">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold text-[var(--text-primary)]">{listLabels[key]}</h2><p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">每条单独标记事实、假设或未知。</p></div><button type="button" disabled={disabled || profile[key].length >= 8} onClick={() => addListItem(key)} className="inline-flex min-h-11 items-center border border-white/15 px-4 text-sm font-semibold text-[var(--text-primary)] transition-[transform,opacity] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--evidence-gold)] disabled:opacity-50">新增{listLabels[key]}</button></div>
         <div className="mt-4 space-y-5">{profile[key].map((field, index) => <div key={`${key}-${index}`} className="border-t border-white/10 pt-4">
           <div className="mb-3 flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-[var(--text-primary)]">第 {index + 1} 项</h3><button type="button" disabled={disabled || profile[key].length <= 1} onClick={() => removeListItem(key, index)} aria-label={`移除第 ${index + 1} 项${listLabels[key]}`} className="inline-flex min-h-10 items-center px-3 text-sm text-[var(--text-secondary)] transition-[transform,opacity] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--evidence-gold)] disabled:opacity-40">移除</button></div>
@@ -85,7 +86,7 @@ export function RealityProfileEditor({ profile, disabled, onChange, renderReview
   );
 }
 
-export function LifeModelDomainsEditor({ domains, disabled, onChange, onUpdateItem, renderReview }: { renderReview?: ReviewRenderer; domains: RealityProfileLifeModelDomains; disabled: boolean; onChange: (domains: RealityProfileLifeModelDomains) => void; onUpdateItem: (key: LifeModelDomainKey, index: number, field: RealityProfileField) => void }) {
+export function LifeModelDomainsEditor({ domains, disabled, onChange, onUpdateItem, renderReview, dimension }: { renderReview?: ReviewRenderer; domains: RealityProfileLifeModelDomains; disabled: boolean; onChange: (domains: RealityProfileLifeModelDomains) => void; onUpdateItem: (key: LifeModelDomainKey, index: number, field: RealityProfileField) => void; dimension?: LifeModelDomainKey }) {
   const add = (key: LifeModelDomainKey) => {
     if (domains[key].length >= 8) return;
     onChange({ ...domains, [key]: [...domains[key], createUnknownRealityProfileField()] });
@@ -96,7 +97,7 @@ export function LifeModelDomainsEditor({ domains, disabled, onChange, onUpdateIt
   };
   return <section className="border-y border-white/10 py-5">
     <div className="border-b border-white/10 pb-4"><h2 className="text-xl font-semibold text-[var(--text-primary)]">长期生命结构</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">为长期路径整理身份、职业、财富、关系、生活环境和人生阶段。资料先按事实、假设、未知保存；无需填写账号、证件号或其他敏感原文，当前不会据此生成长期预测。</p></div>
-    <div className="mt-2 grid gap-5 md:grid-cols-2">{(Object.keys(lifeModelDomainLabels) as LifeModelDomainKey[]).map(key => <section key={key} className="border-b border-white/10 py-4">
+    <div className={`mt-2 grid gap-5 ${dimension ? "" : "md:grid-cols-2"}`}>{(Object.keys(lifeModelDomainLabels) as LifeModelDomainKey[]).filter(key => !dimension || key === dimension).map(key => <section key={key} className="border-b border-white/10 py-4">
       <div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="text-base font-semibold text-[var(--text-primary)]">{lifeModelDomainLabels[key]}</h3><p className="mt-1 text-xs text-[var(--text-muted)]">逐条标记来源与确定性。</p></div><button type="button" disabled={disabled || domains[key].length >= 8} onClick={() => add(key)} className="inline-flex min-h-10 items-center border border-white/15 px-3 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-50">新增</button></div>
       <div className="mt-3 space-y-4">{domains[key].map((field, index) => <div key={`${key}-${index}`} className="border-t border-white/10 pt-3"><div className="mb-2 flex items-center justify-between gap-3"><p className="text-xs text-[var(--text-muted)]">第 {index + 1} 项</p><button type="button" disabled={disabled || domains[key].length <= 1} onClick={() => remove(key, index)} aria-label={`移除${lifeModelDomainLabels[key]}第 ${index + 1} 项`} className="min-h-9 px-2 text-xs text-[var(--text-secondary)] disabled:opacity-40">移除</button></div><FieldEditor title={`${lifeModelDomainLabels[key]}第${index + 1}项`} field={field} disabled={disabled} onChange={next => onUpdateItem(key, index, next)} />{renderReview?.(`lifeModelDomains.${key}.${index + 1}`, `${lifeModelDomainLabels[key]}第${index + 1}项`)}</div>)}</div>
     </section>)}</div>

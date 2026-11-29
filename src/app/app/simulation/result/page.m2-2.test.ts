@@ -58,22 +58,19 @@ describe("M2.2 Result components and controllers", () => {
   it("renders only the safe frozen Reality Profile classification and simulation projection", () => {
     const html = renderToStaticMarkup(workbench());
 
-    expect(html).toContain("本次运行冻结的 Reality Profile");
-    expect(html).toContain("明确事实");
-    expect(html).toContain("明确假设");
-    expect(html).toContain("仍然未知");
-    expect(html).toContain("User-provided facts");
-    expect(html).toContain("System assumptions");
+    expect(html).toContain("本次使用的背景资料");
+    expect(html).toContain("已知事实");
+    expect(html).toContain("推演假设");
+    expect(html).toContain("待确认项");
+    expect(html).toContain("你提供的现实信息");
+    expect(html).toContain("推演中的模拟假设");
     expect(html).toContain("Confirmed relationship evidence");
     expect(html).toContain("Conditions may remain stable.");
-    expect(html).toContain("本人在 Reality Profile 中记录");
-    expect(html).toContain("下月可能有项目变化");
-    expect(html).toContain("Revision 7");
-    expect(html).toContain("Direct supporting simulation steps");
-    expect(html).toContain("Conditional conclusions");
+    expect(html).toContain("模拟步骤明细");
+    expect(html).toContain("核心结论");
     expect(html).toContain("当前生活节奏正在调整");
-    expect(html).toContain("明确提交的待验证假设");
-    expect(html).toContain("约束：明确未知");
+    expect(html).toContain("下月可能有项目变化");
+    expect(html).toContain("约束");
     expect(html).toContain("Conditional conclusion");
     expect(html).not.toMatch(/private-ref|world_event_v2_|claim_v2_|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i);
   });
@@ -86,9 +83,8 @@ describe("M2.2 Result components and controllers", () => {
     expect(choose).toHaveBeenCalledTimes(2);
 
     const html = renderToStaticMarkup(workbench("claim-1"));
-    expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain("ring-2");
-    expect(html.match(/text-\[var\(--evidence-gold\)\]/g)).toHaveLength(3);
+    expect(html).toContain('data-selected="true"');
+    expect(html.match(/data-supporting-event="true"/g)).toHaveLength(1);
   });
 
   it("renders all feedback choices and preserves the note after a failed save", () => {
@@ -96,11 +92,11 @@ describe("M2.2 Result components and controllers", () => {
     const failed = feedbackReducer(withComment, { type: "save_failed" });
     const html = renderToStaticMarkup(createElement(FeedbackPanel, { state: failed, onCommentChange: noAction, onSave: noAction }));
 
-    expect(html).toContain("useful");
-    expect(html).toContain("mixed");
-    expect(html).toContain("off");
+    expect(html).toContain("很有启发");
+    expect(html).toContain("部分参考");
+    expect(html).toContain("不太符合");
     expect(html).toContain("Keep this note");
-    expect(html).toContain("Feedback was not saved");
+    expect(html).toContain("保存失败");
     expect(failed.comment).toBe("Keep this note");
   });
 
@@ -111,7 +107,7 @@ describe("M2.2 Result components and controllers", () => {
     const failureHtml = renderToStaticMarkup(createElement(FeedbackPanel, { state: failed, onCommentChange: noAction, onSave: noAction }));
 
     expect(successHtml).toContain('href="/app/dashboard"');
-    expect(successHtml).toContain("回到 My Sandbox 查看下一步");
+    expect(successHtml).toContain("回到决策总控台");
     expect(failureHtml).not.toContain('href="/app/dashboard"');
     expect(failureHtml).toContain("Keep this note");
   });
@@ -131,8 +127,8 @@ describe("M2.2 Result components and controllers", () => {
     const switched = renderToStaticMarkup(createElement(ResultSurface, { runId: "run-b", state: ready, onRetry: noAction }));
     const current = renderToStaticMarkup(createElement(ResultSurface, { runId: "run-a", state: ready, onRetry: noAction }));
 
-    expect(empty).toContain("Choose a formal Run from History");
-    expect(switched).toContain("Reading saved evidence");
+    expect(empty).toContain("请从历史推演中选择一条记录");
+    expect(switched).toContain("正在校准推演结果");
     expect(switched).not.toContain("Conditional conclusion");
     expect(current).toContain("Conditional conclusion");
   });
@@ -141,6 +137,6 @@ describe("M2.2 Result components and controllers", () => {
     const error: ResultRequestState<FormalSandboxResultProjection> = { phase: "error", runId: "run-a", message: "Unavailable" };
     const html = renderToStaticMarkup(createElement(ResultSurface, { runId: "run-a", state: error, onRetry: noAction }));
     expect(html).toContain("Unavailable");
-    expect(html).toContain("Retry");
+    expect(html).toContain("重新加载");
   });
 });

@@ -69,7 +69,7 @@ export async function startFormalSandboxRun(caller: SupabaseClient, userId: stri
     if (!graph.success || graph.data.user_id !== userId || graph.data.id !== request.data.graph_snapshot_id) return { ok:false as const,errorCode:"graph_not_found" as const };
     const seed = seedSchema.safeParse(source.seed_contexts);
     const agents = z.array(agentSchema).min(1).safeParse(source.agent_profiles);
-    const edges = z.array(edgeSchema).min(1).safeParse(source.relation_edges);
+    const edges = z.array(edgeSchema).safeParse(source.relation_edges);
     if (!seed.success || seed.data.id !== graph.data.seed_context_id || !agents.success || !edges.success) return { ok:false as const,errorCode:"incomplete_object_chain" as const };
     let profile = createEmptyRealityProfileDraft(0);
     let profileId: string | null = null;
@@ -90,7 +90,7 @@ export async function startFormalSandboxRun(caller: SupabaseClient, userId: stri
       deterministicSeed:stableSeed(graph.data.id,request.data.idempotency_key),
       acceptedAt:new Date(reservation.accepted_at).toISOString(),
       startedAt:new Date(reservation.simulation_start_at).toISOString(),
-      graphLockedAt:new Date(graph.data.locked_at).toISOString(),
+      graphLockedAt:graph.data.locked_at,
       seedSummary:[seed.data.user_question,seed.data.raw_context].filter(Boolean).join(" ").slice(0,4000),
       agents:agents.data.map((item)=>({id:item.id,displayName:item.display_name,sourceRole:item.agent_type,actorType:item.agent_type==="user_core"||item.agent_type==="user_variant"?"self" as const:item.agent_type==="group"?"organization" as const:"third_party" as const,evidenceRefs:item.evidence_refs})),
       edges:edges.data.map((item)=>({id:item.id,fromAgentId:item.from_agent_id,toAgentId:item.to_agent_id,relationshipType:item.relationship_type,evidenceRefs:item.evidence_refs})),

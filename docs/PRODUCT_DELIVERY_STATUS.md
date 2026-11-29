@@ -1,9 +1,9 @@
 # 产品交付状态账本
 
-更新日期：2026-10-20
+更新日期：2026-11-15
 仓库：`C:\Users\clf04\Documents\AI推演\Astraloom-stage2`
 
-产品交付权威是用户确认的固定九阶段路线与当前总控交付目标：持续存在的个人数字生命沙盘，并保留独立、有限且明确授权的 Hypothesis。旧[未来模拟器 V2](FUTURE_SIMULATOR_V2.md)文档在此账本中仅作为已验收 V2 Core 不可变边界的依据；与最新用户计划冲突时，以用户计划为准，但不因此改写 V2 Core。[产品宪章](PRODUCT_CONSTITUTION.md)可作实现约束参考，不覆盖最新用户目标。阶段完成度不以猜测百分比表示；目前九阶段均没有足以证明全阶段完成的独立验收证据，也没有阶段级 PASS 裁决。
+本文记录 2026 年 11 月 15 日当时的工程路线和验收证据。当前产品定义请先读[产品总纲](../PRODUCT.md)。下列阶段按当时口径保留，功能状态须结合后续实测判断。
 
 ## 九阶段状态
 
@@ -512,3 +512,81 @@ Auth/RLS、真实账户和跨设备真实恢复均未验收。不可据此裁定
 九阶段总目标仍 active。B3 仅是第 6 阶段功能候选，不是完整 Track B、Stage PASS、
 部署或上线。完整合同、范围和证据边界见[B3 TDD 记录](testing/life-climate-b3.tdd.md)。
 本次只更新五份文档，不更改功能实现或历史 B1/B2。
+
+## Track A watchpoint review 与 B3 authoring 补充（2026-10-20）
+
+以下是新一批候选状态，不覆盖前面的 B3 交付记录，也不把旧 preview 的结果
+迁移到新功能。`formal-run-watchpoints-v1` 只作为既有 Outcomes GET 的派生投影：
+服务器先验证 owner、完成态 Run、durable Forecast Lock 与冻结 v2 criteria，再按
+精确代表 trajectory/seed、Event/rule、ordinal step、Claim 和 review-group 顺序投影。
+每次复核只使用一条完整 observation receipt；缺项仍未知。最多 192 个 watchpoint，
+每条 receipt 最多 384 个 review 项。没有新 POST/hash/RPC/table/bundle/schema/Core
+写入；旧运行不回填。visible-response、resource-guard 等局部差异不是整组场景评分、
+真实概率、自动学习或因果结论。完整边界见
+[数据合同](DATA_CONTRACTS.md#track-a-formal-run-watchpoint-review-projection-candidate-2026-10-20)、
+[API 合同](API_CONTRACTS.md#track-a-formal-run-watchpoint-review-projection-candidate-2026-10-20)、
+[UI 约束](UI_ACCEPTANCE.md#track-a-formal-run-watchpoint-review-candidate-2026-10-20)
+和[watchpoint TDD 证据](testing/watchpoint-review.tdd.md)。
+
+当前证据按各自范围报告，不合并重叠测试数：
+
+- Backend 作者的 6 文件/54 项定向运行通过；另一次冻结态 2 文件/32 项通过，
+  不是把两次相加成 86 项。独立审查复跑 2 文件/32 项，exit 0、23.19 秒；Root
+  又复跑同一重叠选择，exit 0、19.21 秒。旧 HTTP/contracts/prewrite 3 文件/6 项
+  另行通过，exit 0、7.76 秒。三个新 production modules 的定向覆盖率为
+  statements 92.89%、branches 89.47%、functions 100%、lines 99.16%；作者 scoped
+  ESLint 与 TypeScript 均 exit 0。上述为候选源码检查，不是整仓验收。
+- UI RED `8d8ddc2` 曾有 3 个运行失败；后续 Result 跨 Run 切换又复现 pending
+  输入丢失 RED `9aca269f`。作者冻结后的 UI 命令 4 文件/27 项通过，exit 0、
+  81.19 秒；5 paths scoped ESLint 与 TypeScript 均 exit 0。一个 pending 恢复用例
+  的 GREEN 11.19 秒属于最终 UI 套件子集，不重复累计。独立审查任务也复跑 4 文件
+  27/27 PASS，exit 0、92.91 秒；但进一步审查复现 shape-valid dangling watchpoint
+  references 仍可启用观察保存的 P2，审查结论与处置仍 PENDING。作者未验证完整双
+  交错运行链，不能扩大为全程 UI PASS。
+- B3 prerequisite authoring 的 RED checkpoint 为 `371dbf0`。helper + editor 定向
+  2 文件/10 项 PASS、13 filtered，exit 0、29.53 秒；独立审查为 10 PASS、13 skipped，
+  exit 0、21.67 秒；recovery 选择为 1 PASS、17 skipped，exit 0、7.16 秒。Root
+  的 1 文件/5 项 exit 0、1.41 秒与作者运行重叠，不另计。该 helper 只约束 UI 可选
+  前提的阶段、固定 phase、顺序、path 与循环提示，engine/API 仍是权威，不修改 B3
+  数据合同或运行逻辑。详见[B3 TDD 后续](testing/life-climate-b3.tdd.md)。
+
+状态边界：watchpoint 源码提交为
+`3a6dc6138e39c0627c33f667432c135dd7fac818`（17 paths，`+587/-36`），尚未 push。
+Exact-SHA build session `38414` 的编译阶段 exit 0、48 秒；记录时 TypeScript 仍在运行，
+因此整批 build 结果未定。当前 watchpoint 专属 production preview 与实际 API 请求均
+未执行；旧 B3/Profile preview 的 503/500 不适用于此 endpoint。独立 UI review 仍有
+上述 P2 待结论。Docker Engine 不可用；PostgreSQL/migration/pgTAP、Auth/RLS、owner
+isolation 和真实账户验收未完成。旧 611 preview 已停止且 listener 为 0，不能作为
+当前 watchpoint QA。两项候选都不代表完整 Track B、Stage PASS、部署或九阶段总目标完成。
+
+## 2026-11-15 watchpoint 公共 DTO 修复与后续设计状态
+
+本节是 11 月 15 日的后续记录，保留上方 10 月 20 日证据为当时状态。
+独立 UI 审查虽复跑了原 4 文件/27 项并全部通过，后续仍发现 shape-valid
+watchpoint `targetKey` 指向不存在 target 时，子面板出现告警但父级 Result
+仍可提交 1 条观察的 P2。该问题针对完整 typed projection 的跨引用校验，不能用
+面板局部提示代替。
+
+- 本地修复提交为 `b2534a76c115644aaf3c34fc19668614e48f7c11`，仅 2 paths
+  （`contracts.ts` 与纯引用测试，`+124/-2`），尚未 push。作者定向 RED 选择
+  50 PASS、9 filtered，exit 0、16.20 秒。原 watchpoints 32 项加原 contracts
+  2 项共 34 PASS、3 files、33.30 秒；新 DOM P2/resource/cross-Run unknown/
+  401-403 选择为 5 PASS、5 filtered、26.36 秒。3 paths scoped ESLint、TypeScript
+  和 diff check exit 0。各次选择不合并相加。
+- 独立 Astra 审查复跑 50 项，50 PASS、9 filtered、11.59 秒；仍在检查恢复与合法
+  legacy 兼容边界，尚无最终 READY 结论。b253 exact-SHA clean build 在 session
+  `34915` 运行中；production preview 未启动，52340 无 listener，尚无页面 QA。
+  `production-qa.mjs` 的 `node --check` exit 0 仅证明脚本语法可解析。
+- 3a6 功能提交的 exact-SHA build `38414` 后续确已 exit 0：compile 48 秒、TypeScript
+  86 秒、110 static pages 5.3 秒，`BUILD_ID=aZhlVjxQjRjCpwlSYpTeE`。这是本次 DTO
+  修复前的历史基线，不能代替 b253 build 或页面 QA。
+- “无 schema 写入”在此仅表示无持久化数据库 schema、migration、table、Outcome
+  writer、POST/hash/RPC 或 V2 Core 变化；公共运行时 DTO validator 的跨引用规则确有
+  收紧。Docker `info` 于 11 月 15 日 exit 1（Linux Engine pipe 不存在）；PostgreSQL、
+  migration/pgTAP、Auth/RLS、跨用户隔离和真实账户仍未验收。九阶段目标保持 active，
+  当前不裁定阶段 PASS 或整体验收。
+
+后续 What-if 目前只有只读设计约束，尚无实现或交付：独立 comparison ledger、一次只改
+一个条件、同一新起点和同一 seed pair、单一 adapter 与 policy identity、复用
+`compareSensitivityV2`，使用新的时钟，不继承父 Run 的权限，也不修改 V2 Core。
+按最新用户优先级先推进功能，完整 QA 后置；这不改变固定九阶段路线，也不构成阶段完成。

@@ -1,1 +1,3 @@
+@PRODUCT.md
+
 @AGENTS.md

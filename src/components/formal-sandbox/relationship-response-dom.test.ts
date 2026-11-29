@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { build } from "vite";
@@ -12,7 +13,7 @@ import { planningSource, relationshipRequest } from "@/lib/formal-planning/test-
 import { buildFormalSandboxRunV2 } from "@/lib/formal-sandbox/runtime";
 import { projectFormalSandboxResult } from "@/lib/formal-sandbox/result-projection.server";
 
-const modules = "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
+const modules = (process.cwd() + "/node_modules");
 type Locator = { waitFor(): Promise<void>; click(): Promise<void>; check(): Promise<void>; uncheck(): Promise<void>; fill(value: string): Promise<void>; selectOption(value: string): Promise<void>; isDisabled(): Promise<boolean>; isChecked(): Promise<boolean> };
 type Page = { setContent(html: string): Promise<void>; addScriptTag(input: { content: string }): Promise<void>; on(event: string, fn: (error: Error) => void): void; getByLabel(name: string | RegExp): Locator; getByText(name: string, options?: { exact?: boolean }): Locator; getByRole(role: string, options: { name: string; exact?: boolean }): Locator; waitForFunction(fn: () => boolean): Promise<void>; evaluate<T>(fn: () => T): Promise<T>; screenshot(options: { path: string; fullPage: boolean }): Promise<unknown>; close(): Promise<void> };
 declare global { interface Window { relationshipUI: { requests: Array<Record<string, unknown>>; reads: number; loseResponse: boolean; remount: () => void; rerender: (graphId: string) => void; showFrozen: () => void; showActualFrozen: () => void }; } }
@@ -40,7 +41,7 @@ async function openFixture() {
     build: { write: false, minify: false, rollupOptions: { input: "virtual:fixture", output: { format: "iife", name: "Fixture" } } } });
   const output = ((Array.isArray(result) ? result[0] : result) as { output: Array<{ type: string; code?: string; source?: string; fileName: string }> }).output;
   const { chromium } = createRequire(import.meta.url)(path.join(modules, "playwright")) as { chromium: { launch(options: unknown): Promise<{ newPage(options: unknown): Promise<Page>; close(): Promise<void> }> } };
-  const browser = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+  const browser = await chromium.launch({ executablePath: testBrowserExecutable, headless: true });
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.setContent(`<html lang="zh"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${output.filter(item => item.fileName.endsWith(".css")).map(item => item.source).join("\n")}</style></head><body><main class="p-4"><div id="root"></div></main></body></html>`);

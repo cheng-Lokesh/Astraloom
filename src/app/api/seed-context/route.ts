@@ -9,7 +9,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const requestSchema = z.object({ draft: z.unknown(), submissionKey: z.string().uuid(), realityContinuation: z.unknown().optional() }).strict();
+const requestSchema = z.object({ draft: z.unknown(), submissionKey: z.string().uuid(), accountBasis: z.object({allowProvider:z.boolean()}).strict().optional(), participantLabels: z.array(z.string().trim().min(1).max(120)).max(25).optional(), realityContinuation: z.unknown().optional() }).strict();
 const submissionSchema = z.object({
   seed_context_id: z.string().uuid(),
   version: z.literal("phase2-submitted-v1"),
@@ -57,12 +57,13 @@ export async function POST(request: Request) {
   if (!input.success || !draft.ok) return failure("invalid_submitted_seed_context", 400);
   const hasContinuation = input.data.realityContinuation !== undefined;
   const continuation = hasContinuation ? realityProfileContinuationSchema.safeParse(input.data.realityContinuation) : null;
+  if (hasContinuation && input.data.participantLabels) return failure("invalid_submitted_seed_context", 400);
   if (hasContinuation && !continuation?.success) return failure("invalid_reality_continuation", 400);
   // No mutable source or current-time checks here: the database must recover an
   // existing receipt before consulting a source that is no longer current.
   const { data, error } = await supabase.rpc("submit_seed_context_phase2", {
     p_submission_key: input.data.submissionKey,
-    p_payload: toSubmissionPayload(draft),
+    p_payload: { ...toSubmissionPayload(draft), ...(input.data.accountBasis ? {accountBasis:input.data.accountBasis} : {}), ...(input.data.participantLabels?.length ? {participantLabels: input.data.participantLabels} : {}) },
     ...(continuation?.success ? { p_reality_continuation: { ...continuation.data, reviewedProfile: { ...toRealityProfileDatabaseFields(continuation.data.reviewedProfile), revision: 0 } } } : {}),
   });
   if (error) {
@@ -76,6 +77,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return failure("seed_context_write_failed", 500);
   const submission = parsed.data;
 
+  const basis = input.data.accountBasis ? await (await import("@/lib/reality-intake/account-basis.server")).freezeAccountBasis(submission.seed_context_id, auth.user.id, draft.data, input.data.accountBasis.allowProvider) : undefined;
   const seedContext = {
     id: submission.seed_context_id,
     version: submission.version,
@@ -83,7 +85,7 @@ export async function POST(request: Request) {
     frozenAt: submission.frozen_at,
   };
   return json(
-    { seedContext, idempotent: submission.idempotent, ...(hasContinuation ? { realityContinuation: realityProfileContinuationReceiptSchema.parse({ version: REALITY_PROFILE_CONTINUATION_VERSION, profileRevision: 1 }) } : {}) },
+    { seedContext, ...(basis ? {basis} : {}), idempotent: submission.idempotent, ...(hasContinuation ? { realityContinuation: realityProfileContinuationReceiptSchema.parse({ version: REALITY_PROFILE_CONTINUATION_VERSION, profileRevision: 1 }) } : {}) },
     submission.idempotent ? 200 : 201,
   );
   } catch { return failure("seed_context_write_failed", 500); }

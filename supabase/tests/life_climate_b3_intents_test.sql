@@ -26,12 +26,12 @@ select ok(public.life_climate_b3_request_valid(value->'request'),'real TypeScrip
 select ok(not public.life_climate_b3_request_valid(jsonb_set(value->'request','{horizon}','null')),'JSON-null horizon fails closed') from b3_specimen;
 select ok(not public.life_climate_b3_request_valid(jsonb_set(value->'request','{confirmation,pathIds}','["baseline","alternative-a"]')),'missing path confirmation fails closed') from b3_specimen;
 select ok(public.life_climate_b3_bundle_valid(value->'source',value->'request',value->'run'),'actual engine-generated stock/flow specimen passes SQL evidence boundary') from b3_specimen;
-select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{sourceSnapshot,binding,profileRevision}','999'))),'altered frozen source cannot finalize') from b3_specimen;
-select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{events,4,causalEventIds}',jsonb_build_array(value#>'{run,events,0,id}')))),'cross-path predecessor fails even when its ID exists') from b3_specimen;
-select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{events,0,causalEventIds}',jsonb_build_array(value#>'{run,events,1,id}')))),'future predecessor fails') from b3_specimen;
-select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{claims,0,pathId}','"alternative-a"'))),'cross-path Claim evidence fails') from b3_specimen;
-select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{claims,0,evidenceEventIds}','[]'))),'empty Claim evidence fails') from b3_specimen;
-select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{paths,0,stages,0,stageIndex}','2'))),'stage order cannot be fabricated') from b3_specimen;
+select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{sourceSnapshot,binding,profileRevision}','999')),'altered frozen source cannot finalize') from b3_specimen;
+select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{events,4,causalEventIds}',jsonb_build_array(value#>'{run,events,0,id}'))),'cross-path predecessor fails even when its ID exists') from b3_specimen;
+select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{events,0,causalEventIds}',jsonb_build_array(value#>'{run,events,1,id}'))),'future predecessor fails') from b3_specimen;
+select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{claims,0,pathId}','"alternative-a"')),'cross-path Claim evidence fails') from b3_specimen;
+select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{claims,0,evidenceEventIds}','[]')),'empty Claim evidence fails') from b3_specimen;
+select ok(not public.life_climate_b3_bundle_valid(value->'source',value->'request',jsonb_set(value->'run','{paths,0,stages,0,stageIndex}','2')),'stage order cannot be fabricated') from b3_specimen;
 reset role;
 
 insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)

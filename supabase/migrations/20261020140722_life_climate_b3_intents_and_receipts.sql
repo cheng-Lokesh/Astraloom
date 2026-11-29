@@ -177,7 +177,7 @@ begin
     or coalesce(r->>'horizon','') not in ('1_year','3_years','5_years')
     or jsonb_typeof(r->'profileRevision') is distinct from 'number' or coalesce(r->>'profileRevision','') !~ '^[0-9]{1,9}$'
     or jsonb_typeof(r->'sourceContext') is distinct from 'string' or coalesce(r->>'sourceContext','') !~ '^[a-f0-9]{64}$'
-    or r->>'periodUnit' is distinct from case when r->>'horizon'='1_year' then 'quarter' else 'year' end then return false; end if;
+    or r->>'periodUnit' is distinct from (case when r->>'horizon'='1_year' then 'quarter' else 'year' end) then return false; end if;
   model:=r->'model'; confirmation:=r->'confirmation';
   if not public.life_climate_b3_keys(model,array['resources','assumptions','constraintBindings','commonRules','alternatives'])
     or not public.life_climate_b3_keys(confirmation,array['context','assumptionIds','ruleIds','pathIds','reviewedSource'])

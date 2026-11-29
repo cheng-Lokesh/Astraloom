@@ -14,7 +14,23 @@ Each non-static API must include:
 - No secrets in responses or logs.
 - No cross-user data access.
 
+### Direct natural simulations
+
+The default signed-in intake posts reality, question, a 30/90-day horizon, consent, optional provider permission and a UUID requestId to `POST /api/natural-runs`. A first completion returns 201 and the saved run ID. An identical retry returns 200, conflicting content returns 409. The result page is owner-scoped. `POST /api/natural-runs/{id}/observations` accepts a requestId, zero-based lane, eventNumber and a note about what actually happened. The server checks ownership and event membership before saving. A note can be explicitly carried into a new intake.
+
+### Guided open situations
+
+The signed-in intake starts blank. The seed accepts literal participant labels from the submitted material. Candidates enter the run after confirmation. Another participant is optional. When provider extraction is enabled, proposed actions shown for review must occur in the submitted situation or options.
+
+`POST /api/agents/generate` accepts optional `path_labels`, an ordered list of zero to two alternative actions alongside `include_parallel_selves`. Each named alternative creates one self variant. Both graph endpoints accept an empty edge list for a saved singleton. The ordinary run uses the frozen graph, reviewed actions, resource quantities and any selected conditions.
+
 ## Target API Routes
+
+### 主路径条件比较
+
+- `GET /api/sandbox/runs/{runId}/what-if` 要求登录。它从本人已完成推演的冻结档案读取可选的压力、外部变量和原值，按创建时间倒序返回最多 20 条比较。传入非负整数 `offset` 可继续读取。
+- `POST` 接受 `{requestId, change: {variableKey, value, confirmedForSimulation: true}}`。服务端从原推演取得有效规则和预算，在相同的三个种子下运行原条件和替代条件。两侧均通过校验后才保存比较摘要。返回的 `experiment` 包括创建时间、原值、新值、各组的行动次数及首次差异。
+- 相同请求编号和内容可重试。变更内容并复用编号返回 409，原值与替代值相同返回 422。未登录返回 401，其他账号的记录返回 404。比较单独保存，回访继续使用原推演已冻结的预测。
 
 ### Reality Profile API
 
@@ -1095,6 +1111,51 @@ source/rule/event data rejects the safe projection. Per-sample `executed` and
 `not_executed` entries refer to actual selected Events. Full endpoint semantics
 and evidence limits are in the [reality review TDD record](testing/reality-review-loop.tdd.md).
 
+### Track A formal Run watchpoint review projection candidate (2026-10-20)
+
+The existing `GET /api/sandbox/runs/[runId]/outcomes` response may include the
+optional `outcomes.watchpoints` DTO at version `formal-run-watchpoints-v1`.
+The endpoint path, auth/owner scope, request body, and response envelope are
+unchanged. The server projects only after validating the owner's completed
+formal Run, its durable main-path Forecast Lock, the exact frozen criteria, and
+the existing saved Outcome receipts. It accepts only main-path
+`formal-reality-criteria-v2` targets and binds each item to the exact frozen
+representative trajectory/seed, Event and rule, ordinal Result step, Claim, and
+ordered review group. Labels or timestamp proximity do not establish a match.
+
+The DTO exposes bounded supported targets and a separate review for each saved
+observation receipt; it never combines null or missing conditions across
+history. It distinguishes `available`, `not_recorded`, and `unsupported`, with
+typed coverage limitations. Missing historical locks/criteria remain
+`not_recorded`, v1 criteria remain `unsupported`, and present malformed or
+contradictory frozen data fails closed. Visible-response review requires the
+exact request, response source, scope, and ordered actual times; resource-guard
+review uses the same receipt's actual pre-action balance and action time.
+Reported affected steps are only recorded same-sample simulation successors.
+
+No POST field, outcome request hash, append RPC, table, source version, criteria
+fingerprint, or persisted Run data changes for this projection. The detailed
+DTO, caps, compatibility behavior, and evidence limits are in the [watchpoint
+data contract](DATA_CONTRACTS.md#track-a-formal-run-watchpoint-review-projection-candidate-2026-10-20)
+and [watchpoint TDD record](testing/watchpoint-review.tdd.md). No current
+watchpoint-specific production preview or actual API request is recorded; the
+older B3/Profile preview 503/500 responses are unrelated and do not establish
+this endpoint's behavior or account acceptance.
+
+#### 2026-11-15 public DTO reference-validation follow-up
+
+The shared strict `FormalOutcomeProjection` boundary must validate references
+across the complete public DTO before an observation-write form is enabled.
+Every watchpoint `targetKey` must resolve to exactly one target in that
+projection; its review group and condition references must belong to that same
+target. Each review must resolve to one saved receipt and only reference
+watchpoints and conditions for that receipt's target; affected-step references
+must stay within recorded successors for the same sample. Duplicate, dangling,
+or cross-target references reject the complete typed projection. A panel-local
+warning is not sufficient, and a malformed present DTO must not fall back to a
+write-enabled legacy form. This is runtime response-contract validation; it
+does not add Outcome request fields or change persistence.
+
 ### Track B B3 multi-domain life-climate API candidate (2026-10-20)
 
 B3 adds a separate read/recovery surface and an opt-in request envelope while
@@ -1159,3 +1220,20 @@ still not proof that the migration, PostgreSQL transaction, Auth, owner RLS,
 real account, or cross-device recovery has been accepted. The local database
 gate was not run because Docker Engine was unavailable. This is a Stage 6
 feature candidate only, not complete Track B, stage PASS, or launch acceptance.
+
+### C 端账户工作台（2026-11-25）
+
+- `GET /api/workspace/evidence?run_id=<uuid>` 返回当前账户已完成推演的最近 100 条补充证据。每条包含 `id`、`title`、`content`、`status` 与 `revision`。响应包含 `hasMore`。
+- `POST /api/workspace/evidence` 接受 `{runId,id,title,content}`。同一账户的同一请求 ID 可恢复完全相同的材料。初始状态为 `unverified`。
+- `PATCH /api/workspace/evidence` 接受 `{runId,id,status,expectedRevision}`，更新核实状态。修订冲突返回 409 并重新读取。状态为 `unverified`、`verified` 或 `debunked`。证据库的变更不回写冻结的运行。
+- `POST /api/workspace/interrogate` 接受 `{runId,pathKey?,agentId,message,tone}`，使用同一账户结果的安全投影，按所选路径和人物返回 `{ok:true,mode:"simulation",reply,evidenceStepKeys}`。
+- `/api/workspace/reality-checkin?run_id=<uuid>` 复用该运行的既有观察端点契约、冻结参考和写入校验。
+
+新建立项可在提交处境时附带 `participantLabels`，最多 25 个明确称呼，每个最多 120 个字符。人物抽取从本次提交读取这些称呼，并为不同称呼生成独立的待确认记录。未提供名单的旧提交继续按背景中的角色提取。确认页新增的人物通过现有 `supplement` 操作与所勾选的候选人一起提交。
+
+## 账户核心流程（2026-11-29）
+
+- 正式处境入口提交可选的 `accountBasis.allowProvider`。只有本次同意且安全检查允许时才调用材料提取和外部检索。返回的 `basis` 标记实际采用的材料、出处与未知项。相同处境重试恢复第一次保存的材料。
+- 新账号可直接向 `POST /api/life-climate/setup` 提交 `submissionKey`、`baseline` 和明确的 `consent`，再从长期入口运行 `1_year`、`3_years` 或 `5_years`。
+- `GET/PUT /api/reality-profile?seed_id=…` 绑定相应处境。近期流程先确认参与者，再按本人确认的时间预算和各路径的回应假设运行。结果接口返回当时可用的账户材料。命理授权可在本次运行单独关闭。
+- `DELETE /api/privacy/account` 需要同源请求、近期登录和精确的确认文字 `DELETE MY ACCOUNT`。服务端按登录者身份执行删除。

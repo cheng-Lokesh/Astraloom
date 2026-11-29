@@ -1,11 +1,12 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
 import { buildSymbolicFrame } from "@/lib/formal-symbolic-lens/frame";
-const runtime = process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
-const executablePath = process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const runtime = process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules");
+const executablePath = testBrowserExecutable;
 type Locator = { waitFor(): Promise<void>; click(): Promise<void>; count(): Promise<number>; isDisabled(): Promise<boolean> };
 type Page = { setDefaultTimeout(value: number): void; setContent(html: string): Promise<void>; addScriptTag(input: { content: string }): Promise<void>; evaluate<T>(fn: () => T): Promise<T>; waitForFunction(fn: () => boolean): Promise<void>; getByRole(role: string, input: { name: string; exact?: boolean }): Locator; close(): Promise<void> };
 type Browser = { newPage(): Promise<Page>; close(): Promise<void> };

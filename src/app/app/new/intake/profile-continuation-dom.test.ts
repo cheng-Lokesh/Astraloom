@@ -1,19 +1,20 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
 
-const runtime = process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
-const executablePath = process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const runtime = process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules");
+const executablePath = testBrowserExecutable;
 type Locator = { waitFor(): Promise<void>; click(): Promise<void>; check(): Promise<void>; fill(value: string): Promise<void>; count(): Promise<number>; isDisabled(): Promise<boolean>; isChecked(): Promise<boolean>; selectOption(value: string): Promise<void>; inputValue(): Promise<string>; all(): Promise<Locator[]>; getAttribute(name: string): Promise<string | null> };
 type Page = { setDefaultTimeout(value: number): void; setContent(html: string): Promise<void>; addScriptTag(input: { content: string }): Promise<void>; getByLabel(name: string | RegExp): Locator; getByRole(role: string, input?: { name: string | RegExp; exact?: boolean }): Locator; evaluate<T>(fn: () => T): Promise<T>; waitForFunction(fn: () => boolean): Promise<void>; screenshot(input: { path: string; fullPage: boolean }): Promise<void> };
 type Browser = { newPage(options: unknown): Promise<Page>; close(): Promise<void> };
 declare global { interface Window { profileContinuation: { requests: string[]; operations: Array<{ url: string; method: string }>; failure: string; sourceRevision: number; prepareFailure: string; locale: string; open(mode: string): void } } }
 
 const fixture = `
-import React from 'react';import {createRoot} from 'react-dom/client';
-import {FormalIntakeClient} from '@/app/app/new/intake/formal-intake-client';
+import '@/app/globals.css';import React from 'react';import {createRoot} from 'react-dom/client';
+import {SavedRealityIntake as FormalIntakeClient} from '@/app/app/new/intake/saved-reality-intake';
 import ScenePage from '@/app/app/new/scene/page';
 import {RealityProfileClient} from '@/app/app/reality-profile/reality-profile-client';
 import {SandboxLedger} from '@/app/app/dashboard/sandbox-dashboard-client';
@@ -53,8 +54,14 @@ state.open('intake');
 
 async function bundleFixture() {
   const built = await build({ configFile: false, logLevel: "silent", resolve: { alias: { "@/components/app-shell": "virtual:shell", "@/components/language-provider": "virtual:language", "@": path.join(process.cwd(), "src"), "next/link": "virtual:link" } }, plugins: [{ name: "profile-continuation-fixture", resolveId(id) { if (id.startsWith("virtual:")) return `\0${id}`; }, load(id) { if (id === "\0virtual:fixture") return fixture; if (id === "\0virtual:link") return "import React from 'react';export default function Link(props){return React.createElement('a',props)}"; if (id === "\0virtual:shell") return "export function AppShell({children}){return children}"; if (id === "\0virtual:language") return "export function useLanguage(){return {locale:window.profileContinuation.locale}}"; } }], build: { write: false, minify: false, rollupOptions: { input: "virtual:fixture", output: { format: "iife", name: "ProfileContinuationFixture" } } } });
-  return ((Array.isArray(built) ? built[0] : built) as { output: Array<{ type: string; code?: string }> }).output.find(item => item.type === "chunk")!.code!;
+  const output = Array.isArray(built) ? built[0] : built;
+  if (!("output" in output)) throw new Error("Missing fixture bundle");
+  const entry = output.output.find(item => item.type === "chunk");
+  if (!entry) throw new Error("Missing fixture entry");
+  return { js: entry.code, css: output.output.flatMap(item => item.type === "asset" && item.fileName.endsWith(".css") ? [String(item.source)] : []).join("\n") };
 }
+
+let fixtureBundle: ReturnType<typeof bundleFixture> | undefined;
 
 async function withMountedIntake(run: (page: Page) => Promise<void>, width = 375) {
   if (!existsSync(path.join(runtime, "playwright")) || !existsSync(executablePath)) throw new Error("Mounted business RED requires the installed Playwright runtime and Chrome");
@@ -63,23 +70,22 @@ async function withMountedIntake(run: (page: Page) => Promise<void>, width = 375
   try {
     const page = await browser.newPage({ viewport: { width, height: 812 } });
     page.setDefaultTimeout(4000);
-    const chunks = path.resolve(".next/static/chunks");
-    const css = existsSync(chunks) ? readdirSync(chunks).filter(file => file.endsWith(".css")).map(file => readFileSync(path.join(chunks, file), "utf8")).join("\n") : "";
+    const { css, js } = await (fixtureBundle ??= bundleFixture());
     await page.setContent(`<html lang="zh-CN"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}\nbody{margin:0;background:var(--bg-base,#080a0c);color:var(--text-primary,#f5f7fa);font-family:Arial,sans-serif}#root{max-width:1100px;margin:auto;padding:16px}</style><body><div id="root"></div></body></html>`);
-    await page.addScriptTag({ content: await bundleFixture() });
-    await page.getByRole("textbox", { name: /^Situation summary/ }).waitFor();
+    await page.addScriptTag({ content: js });
+    await page.getByRole("textbox", { name: /^这次发生了什么/ }).waitFor();
     await run(page);
   } finally { await browser.close(); }
 }
 
 async function fillNewSituation(page: Page) {
-  await page.getByRole("textbox", { name: /^Situation summary/ }).fill("最近团队协作安排发生变化，我希望梳理接下来三个月可观察的变化与个人准备。");
-  await page.getByRole("textbox", { name: /^Main question/ }).fill("怎样安排下一阶段沟通与个人学习时间？");
+  await page.getByRole("textbox", { name: /^这次发生了什么/ }).fill("最近团队协作安排发生变化，我希望梳理接下来三个月可观察的变化与个人准备。");
+  await page.getByRole("textbox", { name: /^这次想理解的问题/ }).fill("怎样安排下一阶段沟通与个人学习时间？");
   await page.getByLabel(/^我了解提交内容/).check();
 }
 
 async function submitOrRetry(page: Page) {
-  await page.getByRole("button", { name: /^(提交正式 Track A Seed|重试原处境提交)$/ }).click();
+  await page.getByRole("button", { name: /^(保存处境，继续核对|重试原处境提交)$/ }).click();
 }
 
 async function prepareAndReview(page: Page) {
@@ -120,7 +126,7 @@ describe("new-situation continuation mounted React business boundaries", () => {
       await withMountedIntake(async page => {
         await page.getByRole("button", { name: "沿用我的现实资料", exact: true }).click();
         await page.getByLabel("资源 1 名称").waitFor();
-        expect(await page.getByRole("textbox", { name: /^Main question/ }).inputValue()).toBe("");
+        expect(await page.getByRole("textbox", { name: /^这次想理解的问题/ }).inputValue()).toBe("");
         expect(await page.getByLabel("资源 1 每次受控行动的资源变化量").inputValue()).toBe("");
         expect(await page.getByLabel("资源 2 每次受控行动的资源变化量").inputValue()).toBe("");
         expect(await page.getByLabel("限制 1 截止时间").inputValue()).toContain("2020-01-01");
@@ -161,10 +167,10 @@ describe("new-situation continuation mounted React business boundaries", () => {
         await page.evaluate(() => { window.profileContinuation.sourceRevision = 99; window.profileContinuation.failure = "missing-profile-receipt"; });
         await submitOrRetry(page);
         await page.getByRole("button", { name: "重试原处境提交", exact: true }).waitFor();
-        expect(await page.getByRole("link", { name: "进入 People", exact: true }).count()).toBe(0);
+        expect(await page.getByRole("link", { name: "核对本次人物", exact: true }).count()).toBe(0);
         await page.evaluate(() => { window.profileContinuation.failure = ""; });
         await submitOrRetry(page);
-        await page.getByRole("link", { name: "进入 People", exact: true }).waitFor();
+        await page.getByRole("link", { name: "核对本次人物", exact: true }).waitFor();
         expect(await page.getByRole("link", { name: "查看新资料的路径 B", exact: true }).getAttribute("href")).toBe("/app/new/life-climate");
         const requests = await page.evaluate(() => window.profileContinuation.requests);
         expect(requests).toHaveLength(3); expect(requests[1]).toBe(requests[0]); expect(requests[2]).toBe(requests[0]);
@@ -185,6 +191,7 @@ describe("new-situation continuation mounted React business boundaries", () => {
     it(`keeps the original Profile GET/PUT editor functional at ${width}px`, async () => {
       await withMountedIntake(async page => {
         await page.evaluate(() => window.profileContinuation.open("profile"));
+        await page.getByRole("button", { name: "查看人生气候", exact: true }).click();
         await page.getByLabel("生活气候可复核描述").waitFor();
         await page.getByLabel("生活气候可复核描述").fill("最近个人安排已有变化");
         await page.getByRole("button", { name: "保存当前正式链资料", exact: true }).click();
@@ -213,7 +220,8 @@ describe("new-situation continuation mounted React business boundaries", () => {
       for (const checkbox of await page.getByLabel(/^已核对：/).all()) await checkbox.check();
       await page.getByLabel(/^我确认逐项核对后的现实资料/).check(); await page.getByLabel(/^我了解提交内容/).check();
       await page.evaluate(() => { window.profileContinuation.failure = ""; }); await submitOrRetry(page);
-      await page.getByRole("link", { name: "进入 People", exact: true }).waitFor();
+      await page.getByRole("link", { name: "核对本次人物", exact: true }).waitFor();
+      expect(await page.getByRole("link", { name: "核对本次人物", exact: true }).getAttribute("href")).toBe("/app/new/people?seed_id=60000000-0000-4000-8000-000000000001");
       const requests = await page.evaluate(() => window.profileContinuation.requests);
       expect(JSON.parse(requests[1]).submissionKey).not.toBe(JSON.parse(requests[0]).submissionKey);
       expect(JSON.parse(requests[1]).realityContinuation.sourceRevision).toBe(4);
@@ -222,7 +230,7 @@ describe("new-situation continuation mounted React business boundaries", () => {
   it("offers an explicit saved-reality entry alongside blank intake on the new-situation page", async () => {
     await withMountedIntake(async page => {
       await page.evaluate(() => window.profileContinuation.open("scene"));
-      await page.getByRole("heading", { name: "开始一个属于你的个人数字生命沙盘。" }).waitFor();
+      await page.getByRole("heading", { name: "你想推演什么？" }).waitFor();
       expect(await page.getByRole("link", { name: "沿用我的现实资料", exact: true }).count()).toBe(1);
     });
   }, 30_000);
@@ -238,11 +246,11 @@ describe("new-situation continuation mounted React business boundaries", () => {
         await page.waitForFunction(() => window.profileContinuation.requests.length === 1 && Boolean(document.querySelector('[role="status"]')?.textContent));
         const output = path.resolve("output/playwright/profile-continuation"); mkdirSync(output, { recursive: true });
         await page.screenshot({ path: path.join(output, `red-${failure}.png`), fullPage: true });
-        expect(await page.getByRole("textbox", { name: /^Situation summary/ }).isDisabled()).toBe(true);
-        expect(await page.getByRole("textbox", { name: /^Main question/ }).isDisabled()).toBe(true);
+        expect(await page.getByRole("textbox", { name: /^这次发生了什么/ }).isDisabled()).toBe(true);
+        expect(await page.getByRole("textbox", { name: /^这次想理解的问题/ }).isDisabled()).toBe(true);
         expect(await page.getByLabel(/^我了解提交内容/).isDisabled()).toBe(true);
-        expect(await page.getByRole("button", { name: "30 days", exact: true }).isDisabled()).toBe(true);
-        expect(await page.getByRole("link", { name: "进入 People", exact: true }).count()).toBe(0);
+        expect(await page.getByRole("button", { name: "30 天", exact: true }).isDisabled()).toBe(true);
+        expect(await page.getByRole("link", { name: "核对本次人物", exact: true }).count()).toBe(0);
       });
     }, 30_000);
   }
@@ -258,7 +266,7 @@ describe("new-situation continuation mounted React business boundaries", () => {
       const requests = await page.evaluate(() => window.profileContinuation.requests);
       expect(JSON.parse(requests[0]).draft.createdAt).toBeTruthy();
       expect(requests[1]).toBe(requests[0]);
-      await page.getByRole("link", { name: "进入 People", exact: true }).waitFor();
+      await page.getByRole("link", { name: "核对本次人物", exact: true }).waitFor();
     });
   }, 30_000);
 
@@ -270,7 +278,7 @@ describe("new-situation continuation mounted React business boundaries", () => {
       else await page.evaluate(() => { window.profileContinuation.failure = "forbidden"; });
       await submitOrRetry(page);
       await page.waitForFunction(() => window.profileContinuation.requests.length === 2 && !Array.from(document.querySelectorAll('button')).some(button => button.textContent === '正在确认新处境'));
-      expect(await page.getByRole("textbox", { name: /^Situation summary/ }).isDisabled()).toBe(true);
+      expect(await page.getByRole("textbox", { name: /^这次发生了什么/ }).isDisabled()).toBe(true);
       await page.evaluate(() => { window.profileContinuation.failure = ""; }); await submitOrRetry(page);
       await page.waitForFunction(() => window.profileContinuation.requests.length === 3);
       const requests = await page.evaluate(() => window.profileContinuation.requests);
@@ -284,7 +292,8 @@ describe("new-situation continuation mounted React business boundaries", () => {
       await page.evaluate(() => { window.profileContinuation.failure = "wrong-version"; });
       await submitOrRetry(page);
       await page.waitForFunction(() => window.profileContinuation.requests.length === 1 && Boolean(document.querySelector('[role="status"]')?.textContent));
-      expect(await page.getByRole("link", { name: "进入 People", exact: true }).count()).toBe(0);
+      await page.getByRole("button", { name: "重试原处境提交", exact: true }).waitFor();
+      expect(await page.getByRole("link", { name: "核对本次人物", exact: true }).count()).toBe(0);
       expect(await page.getByRole("button", { name: "重试原处境提交", exact: true }).count()).toBe(1);
     });
   }, 30_000);

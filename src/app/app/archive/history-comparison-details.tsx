@@ -22,6 +22,7 @@ export function HistoryComparisonDetails({ left, right }: { left: Projection; ri
   const categories = buildHistoryComparisonModel(left, right);
   const shown = onlyDifferences ? categories.filter(item => item.status !== "same") : categories;
   return <section aria-label="分类差异摘要" className="mt-6">
+    <p className="text-sm text-[var(--text-secondary)]">后续反馈会保留在回访记录中，两份历史快照均显示当时的输入和结论。</p>
     <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-semibold text-[var(--text-primary)]">分类差异摘要</h3><label className="inline-flex min-h-11 cursor-pointer items-center gap-3 px-2 text-sm"><input className="h-5 w-5 accent-[var(--evidence-gold)]" type="checkbox" checked={onlyDifferences} onChange={event => setOnlyDifferences(event.target.checked)} />仅查看差异与未记录项</label></div>
     <p className="mt-2 max-w-[75ch] text-sm leading-7 text-[var(--text-secondary)]">比较的是完整记录内容；相同内容不表示相同现实实体。条目只改变排列时单独标记，重名条目逐项保留。</p>
     <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--text-secondary)]" aria-label="分类计数">{Object.entries(comparisonStatusLabels).map(([status, label]) => <li key={status}>{label}：{categories.filter(item => item.status === status && (status !== "not_recorded" || item.left.recorded !== item.right.recorded)).length}</li>)}<li>两侧均未记录：{categories.filter(item => !item.left.recorded && !item.right.recorded).length}</li></ul>

@@ -20,16 +20,16 @@ describe("targeted feedback in the formal Result", () => {
     }));
 
     expect(html).toContain("评价这条结论");
-    expect(html).toContain("准确 · Accurate");
-    expect(html).toContain("部分准确 · Partly right");
-    expect(html).toContain("尚未发生 · Not happened yet");
+    expect(html).toContain("准确");
+    expect(html).toContain("部分准确");
+    expect(html).toContain("尚未发生");
     expect(html).toContain("不会更改本次结果");
     expect(html).not.toContain("claim-1");
   });
 
   it.each([
-    ["agent", "这位人物的判断", "符合 · Accurate", "person-1"],
-    ["relation_edge", "这段关系的判断", "符合 · Accurate", "relation-1"],
+    ["agent", "这位人物的判断", "符合", "person-1"],
+    ["relation_edge", "这段关系的判断", "符合", "relation-1"],
   ] as const)("offers category-appropriate feedback for %s without Claim-only options", (targetType, targetLabel, firstChoice, targetKey) => {
     const html = renderToStaticMarkup(createElement(TargetedFeedbackPanel, {
       targetType,
@@ -44,7 +44,7 @@ describe("targeted feedback in the formal Result", () => {
 
     expect(html).toContain(targetLabel);
     expect(html).toContain(firstChoice);
-    expect(html).toContain("不符合 · Off");
+    expect(html).toContain("不符合");
     expect(html).not.toContain("尚未发生");
     expect(html).not.toContain(targetKey);
     expect(html).toContain("不会更改本次结果");

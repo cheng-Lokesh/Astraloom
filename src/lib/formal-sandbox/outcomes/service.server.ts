@@ -3,6 +3,7 @@ import { formalOutcomeInputSchema,formalOutcomeProjectionSchema,formalCalibratio
 import { buildObservedOutcome,digest,loadDurableForecast,outcomeTargets,parseOutcomeBundle } from "./core-adapter";
 import { frozenCorrectionSchema } from "./rule-corrections";
 import { readFormalDigitalLifeContext } from "../model-context.server";
+import { projectFormalRunWatchpoints } from "./watchpoint-projection.server";
 
 async function loadRun(service:SupabaseClient,owner:string,runId:string){
  const result=await service.from("simulations").select("id,user_id,seed_context_id,graph_snapshot_id,status,execution_version,result_bundle").eq("id",runId).eq("user_id",owner).eq("execution_version","formal-account-sandbox-m1-v1").eq("status","completed").maybeSingle();
@@ -19,7 +20,8 @@ export async function readFormalOutcomes(service:SupabaseClient,owner:string,run
    if(digest(locks.data.reality_criteria??null)!==digest(bundle.frozenRealityCriteria??null))throw new Error("invalid_forecast_lock");
    await loadDurableForecast(run.result_bundle,locks.data.stored_at);
  }
- return formalOutcomeProjectionSchema.parse({lockStatus:locks.data?"available":"historical_lock_not_recorded",assessedAt:now,targets:outcomeTargets(run.result_bundle,now,!!locks.data),history:(rows.data??[]).map((row,index)=>{const request=formalOutcomeInputSchema.parse(row.request_payload);return {key:`observation-${index+1}`,targetKey:request.target_key,observed:request.observed,recordedAt:row.recorded_at,occurredAt:request.occurred_at??null,source:"user_observation",evidenceSummary:request.evidence_summary,uncertainty:request.uncertainty,backtestStatus:row.backtest_status,correctionAvailable:row.correction!==null,observations:request.observations.map(o=>({key:o.key,value:o.value,occurredAt:o.occurred_at??null})),criteriaComparison:row.criteria_comparison??{status:"not_recorded",differences:[]}};}),calibration:{status:"insufficient_data",sampleCount:0,minimumSampleSize:5}});
+ const outcomes=formalOutcomeProjectionSchema.parse({lockStatus:locks.data?"available":"historical_lock_not_recorded",assessedAt:now,targets:outcomeTargets(run.result_bundle,now,!!locks.data),history:(rows.data??[]).map((row,index)=>{const request=formalOutcomeInputSchema.parse(row.request_payload);return {key:`observation-${index+1}`,targetKey:request.target_key,observed:request.observed,recordedAt:row.recorded_at,occurredAt:request.occurred_at??null,source:"user_observation",evidenceSummary:request.evidence_summary,uncertainty:request.uncertainty,backtestStatus:row.backtest_status,correctionAvailable:row.correction!==null,observations:request.observations.map(o=>({key:o.key,value:o.value,occurredAt:o.occurred_at??null})),criteriaComparison:row.criteria_comparison??{status:"not_recorded",differences:[]}};}),calibration:{status:"insufficient_data",sampleCount:0,minimumSampleSize:5}});
+ return formalOutcomeProjectionSchema.parse({...outcomes,watchpoints:projectFormalRunWatchpoints(run.result_bundle,outcomes)});
 }
 export async function saveFormalOutcome(service:SupabaseClient,owner:string,runId:string,rawInput:unknown){
  const input=formalOutcomeInputSchema.parse(rawInput),requestHash=digest({runId,input});

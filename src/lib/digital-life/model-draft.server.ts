@@ -10,7 +10,7 @@ const identity = z.object({ id: uuid, user_id: uuid }).passthrough();
 const graphSchema = identity.extend({ seed_context_id: uuid, agent_snapshot_id: uuid }).passthrough();
 const agentSchema = identity.extend({ seed_context_id: uuid, snapshot_id: uuid, display_name: z.string(), agent_type: z.enum(["user_core", "user_variant", "npc", "group"]), evidence_refs: z.array(z.string()).min(1) }).passthrough();
 const edgeSchema = identity.extend({ graph_snapshot_id: uuid, agent_snapshot_id: uuid, from_agent_id: uuid, to_agent_id: uuid, relationship_type: z.string(), evidence_refs: z.array(z.string()).min(1) }).passthrough();
-const sourceSchema = z.object({ signature: z.string().regex(/^[a-f0-9]{64}$/), signature_v2: z.string().regex(/^[a-f0-9]{64}$/).optional(), seed_contexts: identity, relation_graph_snapshots: graphSchema, agent_profiles: z.array(agentSchema).min(1).max(50), relation_edges: z.array(edgeSchema).min(1).max(200), reality_profiles: z.unknown() }).passthrough();
+const sourceSchema = z.object({ signature: z.string().regex(/^[a-f0-9]{64}$/), signature_v2: z.string().regex(/^[a-f0-9]{64}$/).optional(), seed_contexts: identity, relation_graph_snapshots: graphSchema, agent_profiles: z.array(agentSchema).min(1).max(50), relation_edges: z.array(edgeSchema).max(200), reality_profiles: z.unknown() }).passthrough();
 const rowSchema = z.object({ user_id: uuid, revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER), request: saveDigitalLifeModelDraftSchema }).passthrough().refine(row => row.revision === row.request.expectedRevision + 1);
 const readSchema = z.object({ source: z.unknown(), current: z.unknown() }).strict();
 const failure = (errorCode: ModelDraftError): ModelDraftResult => ({ ok: false, errorCode });

@@ -1,3 +1,4 @@
+import { canonicalRelationshipValue } from "./relationship-contracts";
 import { violatesWorldConstraintsV2 } from "@/lib/v2/agent-world/constraint-validation";
 import type { ActionProposalInputV2, AgentDefinitionIdV2, WorldEntityIdV2, WorldResourceIdV2, WorldStateV2 } from "@/lib/v2/agent-world/types";
 import type { AssumptionIdV2 } from "@/lib/v2/reality-boundary/types";
@@ -62,7 +63,7 @@ export function proposeDefaultPlanning(input: {
       && assumption.epistemicStatus === "confirmed_for_simulation" && assumption.confirmationStatus === "confirmed"
       && assumption.statement === expected.statement && assumption.category === expected.category
       && assumption.supportingRealEvidenceIds.length === 0 && assumption.contradictingRealEvidenceIds.length === 0
-      && JSON.stringify(assumption.parameterRange) === JSON.stringify(expected.parameterRange) ? id : undefined;
+      && canonicalRelationshipValue(assumption.parameterRange) === canonicalRelationshipValue(expected.parameterRange) ? id : undefined;
   };
   const candidates: ActionProposalInputV2[] = [];
   const trace: PlanningProposalTrace[] = [];

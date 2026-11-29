@@ -1,0 +1,548 @@
+/* ============================================================================
+   ASTRALOOM — FORMAL LANDING PAGE (V9「星渊寂仪」)
+   ============================================================================ */
+
+.formal-home {
+  min-height: 100%;
+  overflow: clip;
+  background: var(--astral-void, #050711);
+  color: var(--astral-platinum, #f6f2ea);
+}
+
+html:has(.formal-home) {
+  scroll-behavior: smooth;
+}
+
+.formal-hero {
+  position: relative;
+  height: 150svh;
+  min-height: 48rem;
+  isolation: isolate;
+}
+
+.formal-hero-stage {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100svh;
+  min-height: 40rem;
+  overflow: hidden;
+  background: #050711 url('/hero/Astraloom_Hero_WEB_1440P_poster.webp') center / cover no-repeat;
+  opacity: calc(1 - var(--exit-progress, 0) * 0.72);
+}
+
+.formal-hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.formal-hero-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 42%, rgba(5, 7, 17, 0.28) 0%, rgba(5, 7, 17, 0.72) 72%, rgba(5, 7, 17, 0.92) 100%),
+    linear-gradient(180deg, rgba(5, 7, 17, 0.62) 0%, rgba(5, 7, 17, 0.36) 44%, rgba(5, 7, 17, 0.94) 100%);
+}
+
+.formal-hero-header,
+.formal-hero-copy,
+.formal-scroll-prompt,
+.formal-horizon-note {
+  position: absolute;
+  z-index: 2;
+}
+
+.formal-hero-header {
+  top: 0;
+  right: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 6.25rem;
+  padding: 1.5rem clamp(2.25rem, 4.7vw, 6.25rem);
+}
+
+.formal-logo {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--astral-platinum, #f6f2ea);
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 1.3vw, 1.5rem);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+}
+
+.formal-logo-orbit {
+  position: relative;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid rgba(238, 209, 151, 0.68);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(238, 209, 151, 0.16);
+}
+
+.formal-logo-orbit::before,
+.formal-logo-orbit::after {
+  position: absolute;
+  background: rgba(238, 209, 151, 0.56);
+  content: '';
+}
+
+.formal-logo-orbit::before {
+  width: 2.5rem;
+  height: 1px;
+}
+
+.formal-logo-orbit::after {
+  width: 1px;
+  height: 2.5rem;
+}
+
+.formal-logo-orbit i {
+  width: 0.34rem;
+  height: 0.34rem;
+  border-radius: 50%;
+  background: var(--astral-gold, #eed197);
+  box-shadow: 0 0 8px rgba(255, 248, 230, 0.8);
+}
+
+.formal-navigation,
+.formal-header-actions {
+  display: flex;
+  align-items: center;
+  font-family: var(--font-ui);
+  font-size: clamp(0.72rem, 0.78vw, 0.84rem);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+}
+
+.formal-navigation {
+  gap: clamp(1.25rem, 2.5vw, 3.25rem);
+}
+
+.formal-navigation a,
+.formal-header-actions a {
+  color: rgba(246, 242, 234, 0.84);
+  text-decoration: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.72);
+}
+
+.formal-navigation a {
+  position: relative;
+  padding-block: 0.5rem;
+  transition: color 350ms ease;
+}
+
+.formal-navigation a::after {
+  position: absolute;
+  right: 0;
+  bottom: 0.1rem;
+  left: 0;
+  height: 1px;
+  background: var(--astral-gold, #eed197);
+  content: '';
+  opacity: 0;
+  transform: scaleX(0.42);
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.formal-navigation a:hover,
+.formal-navigation a:focus-visible {
+  color: var(--astral-gold-core, #fff8e6);
+}
+
+.formal-navigation a:hover::after,
+.formal-navigation a:focus-visible::after {
+  opacity: 0.9;
+  transform: scaleX(1);
+}
+
+.formal-navigation a:focus-visible,
+.formal-join:focus-visible,
+.formal-scroll-prompt:focus-visible,
+.formal-logo:focus-visible {
+  outline: 1px solid var(--astral-gold, #eed197);
+  outline-offset: 5px;
+}
+
+.formal-header-actions {
+  justify-self: end;
+  gap: clamp(1.2rem, 2vw, 2.2rem);
+}
+
+.formal-join {
+  display: inline-grid;
+  min-width: 5.5rem;
+  min-height: 2.5rem;
+  padding-inline: 1.15rem;
+  place-items: center;
+  border: 1px solid rgba(238, 209, 151, 0.48);
+  background: rgba(8, 12, 24, 0.55);
+  backdrop-filter: blur(10px);
+  color: var(--astral-platinum, #f6f2ea);
+  transition: border-color 350ms ease, background-color 350ms ease, box-shadow 350ms ease, color 350ms ease;
+}
+
+.formal-join:hover,
+.formal-join:focus-visible {
+  color: var(--astral-gold-core, #fff8e6);
+  border-color: var(--astral-gold, #eed197);
+  background: rgba(20, 29, 54, 0.72);
+  box-shadow: 0 0 20px rgba(238, 209, 151, 0.18), inset 0 0 0 1px rgba(238, 209, 151, 0.18);
+}
+
+/* Center Hero Monolith Composition */
+.formal-hero-center {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6.25rem 1.5rem 4.5rem;
+  text-align: center;
+  transform: translate3d(var(--ui-shift-x, 0px), var(--ui-shift-y, 0px), 0);
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.formal-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-geist-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--astral-gold, #eed197);
+  margin: 0 0 1.25rem;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.formal-hero-title {
+  max-width: 48rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.5vw, 3.85rem);
+  font-weight: 400;
+  line-height: 1.22;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #fffdf9 0%, #f6f2ea 58%, #cbd4e6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 26px rgba(0, 0, 0, 0.72));
+}
+
+.formal-hero-subtitle {
+  max-width: 37rem;
+  margin: 1.35rem 0 0;
+  font-family: var(--font-ui);
+  font-size: clamp(0.95rem, 1.15vw, 1.08rem);
+  line-height: 1.8;
+  color: var(--astral-silver, #cbd4e6);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.78);
+}
+
+.formal-hero-actions {
+  margin-top: 2.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.95rem;
+}
+
+.formal-epistemic-strip {
+  margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.formal-scroll-prompt,
+.formal-horizon-note {
+  bottom: clamp(2rem, 4.8vh, 4rem);
+  font-family: var(--font-ui);
+  font-size: clamp(0.68rem, 0.76vw, 0.82rem);
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  line-height: 1.55;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+.formal-scroll-prompt {
+  left: clamp(2.25rem, 4.7vw, 6.25rem);
+  color: rgba(246, 242, 234, 0.82);
+  text-decoration: none;
+  animation: formal-scroll-breathe 4.8s ease-in-out infinite;
+}
+
+.formal-scroll-prompt:hover {
+  color: var(--astral-gold-core, #fff8e6);
+}
+
+.formal-scroll-prompt i {
+  display: block;
+  width: 1px;
+  height: 2.6rem;
+  margin-top: 0.85rem;
+  background: linear-gradient(180deg, var(--astral-gold, #eed197) 0%, transparent 100%);
+}
+
+@keyframes formal-scroll-breathe {
+  0%, 100% { opacity: 0.58; }
+  50% { opacity: 1; }
+}
+
+/* Continuation Observatory Sections */
+.formal-continuation {
+  position: relative;
+  z-index: 2;
+  margin-top: -50svh;
+  padding: 8.5rem clamp(2.25rem, 4.7vw, 6.25rem) 7.5rem;
+  background: linear-gradient(180deg, transparent 0%, #050711 14%, #050711 100%);
+  scroll-margin-top: 2rem;
+}
+
+.formal-continuation-heading {
+  max-width: 48rem;
+  scroll-margin-top: 3rem;
+}
+
+.formal-continuation-heading > span,
+.formal-continuation-grid small {
+  color: var(--astral-gold, #eed197);
+  font-family: var(--font-geist-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.formal-continuation-heading h2 {
+  margin: 0.9rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.8vw, 3.3rem);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: 0.03em;
+  color: var(--astral-platinum, #f6f2ea);
+}
+
+.formal-continuation-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin-top: 3.5rem;
+  border-top: 1px solid rgba(238, 209, 151, 0.22);
+  scroll-margin-top: 3rem;
+}
+
+.formal-continuation-grid article {
+  display: grid;
+  align-content: start;
+  gap: 0.85rem;
+  padding: 1.65rem 1.25rem 0 0;
+}
+
+.formal-continuation-grid strong {
+  margin-top: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--astral-platinum, #f6f2ea);
+}
+
+.formal-continuation-grid p {
+  max-width: 22rem;
+  margin: 0;
+  color: var(--astral-silver, #cbd4e6);
+  font-size: 0.88rem;
+  line-height: 1.75;
+}
+
+.formal-scenario-section {
+  margin-top: 5.5rem;
+  scroll-margin-top: 3rem;
+}
+
+.formal-scenario-grid {
+  margin-top: 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem;
+}
+
+.formal-scenario-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.75rem 1.6rem;
+  border: 1px solid var(--astral-hair, rgba(214, 228, 247, 0.15));
+  background: linear-gradient(180deg, rgba(15, 22, 42, 0.82) 0%, rgba(11, 16, 32, 0.74) 100%);
+  clip-path: var(--astral-chamfer-sm);
+  text-decoration: none;
+  color: var(--astral-platinum, #f6f2ea);
+  transition: border-color 280ms ease, transform 280ms ease, box-shadow 280ms ease;
+}
+
+.formal-scenario-card:hover,
+.formal-scenario-card:focus-visible {
+  border-color: rgba(238, 209, 151, 0.45);
+  transform: translateY(-2px);
+  box-shadow: 0 20px 56px rgba(2, 4, 14, 0.65);
+  outline: none;
+}
+
+.formal-scenario-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.formal-scenario-numeral {
+  font-family: var(--font-geist-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--astral-gold-dim, #b8985d);
+}
+
+.formal-scenario-tag {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--astral-gold, #eed197);
+}
+
+.formal-scenario-title {
+  margin: 0.85rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  color: var(--astral-platinum, #f6f2ea);
+}
+
+.formal-scenario-desc {
+  margin: 0.65rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: var(--astral-silver, #cbd4e6);
+}
+
+.formal-scenario-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--astral-gold, #eed197);
+  transition: color 220ms ease;
+}
+
+.formal-scenario-card:hover .formal-scenario-cta {
+  color: var(--astral-gold-core, #fff8e6);
+}
+
+@media (max-width: 1000px) {
+  .formal-hero-header {
+    grid-template-columns: 1fr auto;
+    row-gap: 1.2rem;
+  }
+  .formal-navigation {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+  }
+  .formal-header-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .formal-continuation-grid,
+  .formal-scenario-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .formal-hero,
+  .formal-hero-stage {
+    min-height: 44rem;
+  }
+  .formal-hero-header {
+    padding: 1.25rem 1.25rem;
+  }
+  .formal-logo {
+    font-size: 1.05rem;
+  }
+  .formal-logo-orbit {
+    width: 1.65rem;
+    height: 1.65rem;
+  }
+  .formal-logo-orbit::before {
+    width: 2.05rem;
+  }
+  .formal-logo-orbit::after {
+    height: 2.05rem;
+  }
+  .formal-join {
+    min-width: 4.25rem;
+    min-height: 2.25rem;
+  }
+  .formal-navigation {
+    gap: 0.75rem;
+    justify-content: space-between;
+    font-size: 0.66rem;
+  }
+  .formal-scroll-prompt {
+    left: 1.25rem;
+  }
+  .formal-continuation {
+    padding: 6.5rem 1.25rem 5rem;
+  }
+  .formal-continuation-grid,
+  .formal-scenario-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.formal-home) {
+    scroll-behavior: auto;
+  }
+  .formal-hero-stage {
+    opacity: 1;
+  }
+  .formal-hero-center,
+  .formal-navigation a,
+  .formal-navigation a::after,
+  .formal-join,
+  .formal-scenario-card {
+    transition: none;
+  }
+  .formal-scenario-card:hover {
+    transform: none;
+  }
+  .formal-scroll-prompt {
+    animation: none;
+  }
+}

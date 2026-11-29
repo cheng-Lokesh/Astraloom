@@ -1,53 +1,58 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { describe, expect, it } from "vitest";
+const location = vi.hoisted(() => ({ pathname: "/app/dashboard", locale: "zh" }));
+vi.mock("next/navigation", () => ({ usePathname: () => location.pathname }));
+vi.mock("@/components/language-provider", () => ({ useLanguage: () => ({ locale: location.locale }) }));
+vi.mock("@/components/language-switcher", () => ({ LanguageSwitcher: () => null }));
+vi.mock("@/components/localized-text-layer", () => ({ LocalizedTextLayer: () => null }));
 
-const root = process.cwd();
+import { AppShell } from "./app-shell";
 
-describe("My Sandbox navigation contract", () => {
-  it("keeps server-backed account routes reachable on desktop and mobile without a Result dead end", async () => {
-    const source = await readFile(
-      path.join(root, "src/components/app-shell.tsx"),
-      "utf8",
-    );
+function render(mode: "formal" | "isolated" = "formal") {
+  // eslint-disable-next-line react/no-children-prop
+  return renderToStaticMarkup(createElement(AppShell, { navigation: mode, children: createElement("main", { id: "main-content" }, "Page content") }));
+}
 
-    for (const expected of [
-      'href: "/app/dashboard", label: "My Sandbox"',
-      'href: "/app/new/scene", label: "Start"',
-      'href: "/app/new/people", label: "People"',
-      'href: "/app/new/graph", label: "Graph"',
-      'href: "/app/simulation/running", label: "Running"',
-      'href: "/app/archive", label: "History"',
-      "aria-label=\"Primary\"",
-      "aria-label=\"Flow\"",
-      "active:scale-95",
-      "focus-visible:",
-    ]) expect(source).toContain(expected);
+const routes = ["/app/dashboard", "/app/simulation/running", "/app/compare", "/app/agents", "/app/evidence",
+  "/app/actions", "/app/archive", "/app/settings"];
 
-    expect(source).not.toContain('href: "/app/simulation/result", label: "Result"');
+describe("Consumer workspace navigation", () => {
+  beforeEach(() => { location.pathname = "/app/dashboard"; location.locale = "zh"; });
+
+  it("offers the same eight modules in the responsive sidebar", () => {
+    const html = render();
+    const sidebar = html.match(/<aside[^>]*>([\s\S]*?)<\/aside>/)?.[1] ?? "";
+    for (const href of routes) expect(sidebar).toContain(`href="${href}"`);
+    expect(sidebar).toContain("Astraloom");
+    expect(html).toMatch(/aria-controls="workspace-navigation" aria-expanded="false"/);
+    expect(sidebar).not.toMatch(/reality-profile|life-climate|\/app\/new\/(people|graph|agents)|LIVE/);
   });
 
-  it("keeps every formal desktop and mobile navigation target at least 44px high", async () => {
-    const [source, languageSwitcher] = await Promise.all([
-      readFile(path.join(root, "src/components/app-shell.tsx"), "utf8"),
-      readFile(path.join(root, "src/components/language-switcher.tsx"), "utf8"),
-    ]);
-
-    expect(source.match(/min-h-11/g)).toHaveLength(4);
-    expect(languageSwitcher.match(/min-h-11/g)).toHaveLength(2);
-    expect(source).not.toContain("min-h-10");
-    expect(languageSwitcher).not.toContain("min-h-9");
+  it("highlights the 3D studio when showing its saved result", () => {
+    location.pathname = "/app/simulation/result";
+    expect(render()).toMatch(/<a(?=[^>]*href="\/app\/simulation\/running")(?=[^>]*aria-current="page")[^>]*>/);
   });
 
-  it("gives mobile flow navigation its own full-width three-column grid", async () => {
-    const source = await readFile(
-      path.join(root, "src/components/app-shell.tsx"),
-      "utf8",
-    );
+  it("keeps similarly prefixed routes inactive", () => {
+    location.pathname = "/app/archive-other";
+    expect(render()).not.toContain('aria-current="page"');
+  });
 
-    expect(source).toMatch(/aria-label="Flow"[\s\S]*?grid[^\"]*grid-cols-3/);
-    expect(source).toContain("w-full px-2 text-xs sm:text-sm");
-    expect(source).toContain("max-w-7xl grid-cols-3 gap-1 px-4 pb-2");
+  it("supports English labels without changing destination URLs", () => {
+    location.locale = "en";
+    const html = render();
+    expect(html).toContain("Decision desk");
+    expect(html).toContain("Branch lab");
+    for (const href of routes) expect(html).toContain(`href="${href}"`);
+  });
+
+  it("preserves one main landmark and keeps isolated pages free of workspace tools", () => {
+    const html = render("isolated");
+    expect(html).not.toMatch(/<nav|<aside|<dialog|href="\/app\//);
+    expect(html).toContain("app-cinematic-main");
+    expect(html.match(/<main(?:\s|>)/g)).toHaveLength(1);
+    expect(render().match(/<main(?:\s|>)/g)).toHaveLength(1);
   });
 });

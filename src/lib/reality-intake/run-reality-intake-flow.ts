@@ -72,6 +72,7 @@ export async function runRealityIntakeFlow({
   destinyClimate,
   manualRealitySources,
   existingExternalSources = [],
+  fetcher = fetch,
   locale,
   now = new Date().toISOString(),
 }: {
@@ -80,6 +81,7 @@ export async function runRealityIntakeFlow({
   destinyClimate?: DestinyClimateDraft | null;
   manualRealitySources: ManualRealitySource[];
   existingExternalSources?: ExternalRealitySource[];
+  fetcher?: typeof fetch;
   locale: "en" | "zh";
   now?: string;
 }): Promise<RealityIntakeDraft> {
@@ -91,7 +93,7 @@ export async function runRealityIntakeFlow({
   });
 
   try {
-    const response = await fetch("/api/reality-intake", {
+    const response = await fetcher("/api/reality-intake", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -149,7 +151,7 @@ export async function runRealityIntakeFlow({
   if (!searchQuestions.length) return realityIntake;
 
   try {
-    const searchResponse = await fetch("/api/reality-search", {
+    const searchResponse = await fetcher("/api/reality-search", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({

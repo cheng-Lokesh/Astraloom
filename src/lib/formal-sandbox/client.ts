@@ -1,3 +1,4 @@
+import { accountBasisSchema } from "@/lib/reality-intake/account-basis";
 import { z } from "zod";
 import { formalOutcomeProjectionSchema,formalCalibrationContextSchema,type FormalOutcomeInput,type OutcomeCalibrationSelection } from "./outcomes/contracts";
 import type { DigitalLifeRules } from "@/lib/digital-life/model";
@@ -81,7 +82,7 @@ const digitalLifeProjection = baseFormalSandboxResultProjectionSchema.extend({
   guardObservations: guardObservationsSchema.optional(),
   timeline: safeSimulationTimelineSchema.optional(),
 }).strict();
-export const formalSandboxResultProjectionSchema = digitalLifeProjection.extend({ usedCorrections: safeUsedCorrectionsSchema.optional(), strategyPaths: z.array(z.object({ key: z.string().regex(/^path-[1-9]\d*$/), label: z.string(), projection: digitalLifeProjection }).strict()).max(2).optional() }).strict();
+export const formalSandboxResultProjectionSchema = digitalLifeProjection.extend({ accountBasis: accountBasisSchema.optional(), usedCorrections: safeUsedCorrectionsSchema.optional(), strategyPaths: z.array(z.object({ key: z.string().regex(/^path-[1-9]\d*$/), label: z.string(), projection: digitalLifeProjection }).strict()).max(2).optional() }).strict();
 export type FormalSandboxResultProjection = z.infer<typeof formalSandboxResultProjectionSchema>;
 const resultSuccess = z.object({ ok: z.literal(true), completed_at: z.string().nullable(), projection: formalSandboxResultProjectionSchema }).passthrough();
 const historySuccess = z.object({ ok: z.literal(true), items: z.array(run), next_cursor: z.string().nullable() }).passthrough();

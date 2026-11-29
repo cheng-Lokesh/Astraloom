@@ -1,5 +1,7 @@
 ﻿# Project Astraloom Codex Build Notes
 
+> 历史工程记录。开始当前项目工作时，先读[产品总纲](../PRODUCT.md)；本文中的阶段、路径和任务指针仅供追溯。
+
 Current stage: `74 Persistence adapter implementation authorization reconsideration external final decision archive remediation review no-go reconciliation remediation review no-go reconciliation no-go remediation review no-go remediation review no-go packet`.
 
 Context recovery:

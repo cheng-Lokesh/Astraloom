@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { useLanguage } from "@/components/language-provider";
 import { StatusPill } from "@/components/status-pill";
+import { SupportHelp } from "@/components/account/support-help";
 import { Button, SurfaceCard } from "@/components/ui-foundation";
 import { getRepositories } from "@/lib/repositories/repository-provider";
 import {
@@ -72,9 +73,9 @@ const ticketTypes: Array<{
 const supportCopy = {
   en: {
     badge: "Support",
-    title: "Local support drafts and safe requests.",
+    title: "Help and feedback",
     body:
-      "This page records local support tickets and drafts. It does not execute refunds, payments, production deletion, or admin actions.",
+      "Read product guidance and prepare feedback. Sending to support is not connected; drafts and issue records stay in this browser.",
     requestTitle: "Request details",
     requestBody:
       "Keep only the context needed for support. Avoid unnecessary private source text.",
@@ -89,18 +90,18 @@ const supportCopy = {
     message: "Message",
     messagePlaceholder:
       "Describe the issue. Local support tickets store only a short preview in summaries.",
-    saveTicket: "Save local ticket",
+    saveTicket: "Save local issue record",
     saveDraft: "Save draft",
     clearForm: "Clear form",
     billingNotice:
       "Billing questions are placeholders in local MVP. This screen cannot issue payments, refunds, or receipt changes.",
-    ticketsTitle: "Local submitted tickets",
-    tickets: "Tickets",
-    delete: "Delete",
+    ticketsTitle: "Saved local issue records",
+    tickets: "Local records",
+    delete: "Privacy records",
     ticketsEmpty:
       "Saved local tickets will appear here with a short preview and tracking code.",
     draftsTitle: "Drafts",
-    draftsEmpty: "Save a draft if you need to come back before submitting.",
+    draftsEmpty: "Save a draft to continue preparing your question later.",
     untitledDraft: "Untitled draft",
     edit: "Edit",
     remove: "Remove",
@@ -116,9 +117,9 @@ const supportCopy = {
   },
   zh: {
     badge: "支持",
-    title: "本地支持草稿与安全请求",
+    title: "帮助与问题反馈",
     body:
-      "这里只记录本地支持工单和草稿，不会执行退款、支付、生产删除或管理员操作。",
+      "先查看使用说明，也可以整理问题。支持发送尚未接通，草稿和问题记录仅保存在当前浏览器。",
     requestTitle: "请求详情",
     requestBody: "只保留支持所需的上下文，避免填写不必要的私人原文。",
     editingDraft: "正在编辑草稿",
@@ -131,17 +132,17 @@ const supportCopy = {
     optional: "可选",
     message: "说明",
     messagePlaceholder: "描述问题。工单摘要只会保留较短预览。",
-    saveTicket: "保存本地工单",
+    saveTicket: "另存本地问题记录",
     saveDraft: "保存草稿",
     clearForm: "清空表单",
     billingNotice:
       "账单问题目前只是本地 MVP 占位。此页面不能发起支付、退款或收据变更。",
-    ticketsTitle: "已提交的本地工单",
-    tickets: "工单",
-    delete: "删除",
+    ticketsTitle: "已保存的本地问题记录",
+    tickets: "本地问题记录",
+    delete: "隐私问题记录",
     ticketsEmpty: "保存后的本地工单会显示短预览和追踪编号。",
     draftsTitle: "草稿",
-    draftsEmpty: "如果需要稍后再提交，可以先保存草稿。",
+    draftsEmpty: "如果需要稍后继续整理，可以先保存草稿。",
     untitledDraft: "未命名草稿",
     edit: "编辑",
     remove: "删除",
@@ -212,6 +213,7 @@ export default function SupportPage() {
 
   function selectTicketType(nextType: SupportTicketType) {
     setTicketType(nextType);
+    if (subject.trim() || message.trim()) return;
     const selectedType = ticketTypes.find((item) => item.value === nextType);
     setSubject(
       locale === "zh"
@@ -240,6 +242,7 @@ export default function SupportPage() {
   }
 
   function saveDraft() {
+    try {
     const draft = saveLocalSupportDraft({
       id: editingDraftId || undefined,
       ticketType,
@@ -251,6 +254,9 @@ export default function SupportPage() {
     setEditingDraftId(draft.id);
     setDrafts(listLocalSupportDrafts());
     setStatus(t.draftSaved);
+    } catch {
+      setStatus(locale === "zh" ? "草稿未能保存，输入仍在。请检查浏览器存储后重试。" : "Draft was not saved. Your input is still here; check browser storage and retry.");
+    }
   }
 
   function loadDraft(draft: LocalSupportDraft) {
@@ -304,50 +310,30 @@ export default function SupportPage() {
 
   return (
     <AppShell>
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <main className="space-y-6">
           <SurfaceCard emphasis="strong" className="p-6">
             <StatusPill tone="planned">{t.badge}</StatusPill>
-            <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-[-0.03em] text-[#11150f]">
+            <h1 className="mt-4 max-w-3xl text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">
               {t.title}
             </h1>
-            <p className="mt-3 max-w-3xl text-sm leading-7 text-[#62695d]">
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-secondary)]">
               {t.body}
             </p>
           </SurfaceCard>
 
-          <section className="grid gap-3 md:grid-cols-2">
-            {ticketTypes.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => selectTicketType(item.value)}
-                className={`rounded-lg border p-5 text-left transition ${
-                  ticketType === item.value
-                    ? "border-[#568262] bg-[#eef5ee]"
-                    : "border-black/8 bg-white hover:border-[#568262]/40"
-                }`}
-              >
-                <h2 className="text-sm font-semibold text-[#11150f]">
-                  {locale === "zh" ? item.zhLabel : item.label}
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-[#62695d]">
-                  {locale === "zh" ? item.zhHelper : item.helper}
-                </p>
-              </button>
-            ))}
-          </section>
+          <SupportHelp chinese={locale === "zh"} />
 
           <form
             onSubmit={submitTicket}
-            className="rounded-lg border border-black/8 bg-white p-6"
+            className="rounded-lg border border-[var(--mf-border)] bg-[var(--bg-deep-navy)] p-6"
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="text-base font-semibold text-[#11150f]">
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
                   {t.requestTitle}
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-[#62695d]">
+                <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
                   {t.requestBody}
                 </p>
               </div>
@@ -357,27 +343,28 @@ export default function SupportPage() {
             </div>
 
             {ticketType === "safety_appeal" ? (
-              <div className="mt-4 rounded-md border border-[#8c6bb1]/25 bg-[#f4effa] p-4 text-sm leading-6 text-[#4b3568]">
+              <div className="mt-4 rounded-md border border-[#8c6bb1]/25 bg-[var(--mf-surface-soft)] p-4 text-sm leading-6 text-[var(--destiny-violet)]">
                 {safetyContext}
               </div>
             ) : null}
             {ticketType === "billing_question" ? (
-              <div className="mt-4 rounded-md border border-black/8 bg-[#f7f8f4] p-4 text-sm leading-6 text-[#62695d]">
+              <div className="mt-4 rounded-md border border-[var(--mf-border)] bg-[var(--bg-deep-navy)] p-4 text-sm leading-6 text-[var(--text-secondary)]">
                 {t.billingNotice}
               </div>
             ) : null}
 
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7d8578]">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                   {t.ticketType}
                 </span>
                 <select
+                  aria-label={t.ticketType}
                   value={ticketType}
                   onChange={(event) =>
                     selectTicketType(event.target.value as SupportTicketType)
                   }
-                  className="mt-2 w-full rounded-md border border-black/10 bg-white px-3 py-3 text-sm text-[#11150f] outline-none focus:border-[#568262]"
+                  className="mt-2 w-full rounded-md border border-[var(--mf-border)] bg-[var(--bg-deep-navy)] px-3 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[#568262]"
                 >
                   {ticketTypes.map((item) => (
                     <option key={item.value} value={item.value}>
@@ -387,29 +374,29 @@ export default function SupportPage() {
                 </select>
               </label>
               <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7d8578]">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                   {t.subject}
                 </span>
                 <input
                   value={subject}
                   onChange={(event) => setSubject(event.target.value)}
-                  className="mt-2 w-full rounded-md border border-black/10 bg-white px-3 py-3 text-sm text-[#11150f] outline-none focus:border-[#568262]"
+                  className="mt-2 w-full rounded-md border border-[var(--mf-border)] bg-[var(--bg-deep-navy)] px-3 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[#568262]"
                   placeholder={t.subjectPlaceholder}
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7d8578]">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                   {t.relatedResult}
                 </span>
                 <input
                   value={relatedReportId}
                   onChange={(event) => setRelatedReportId(event.target.value)}
-                  className="mt-2 w-full rounded-md border border-black/10 bg-white px-3 py-3 text-sm text-[#11150f] outline-none focus:border-[#568262]"
+                  className="mt-2 w-full rounded-md border border-[var(--mf-border)] bg-[var(--bg-deep-navy)] px-3 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[#568262]"
                   placeholder={t.optional}
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7d8578]">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                   {t.relatedSandbox}
                 </span>
                 <input
@@ -417,35 +404,35 @@ export default function SupportPage() {
                   onChange={(event) =>
                     setRelatedSimulationId(event.target.value)
                   }
-                  className="mt-2 w-full rounded-md border border-black/10 bg-white px-3 py-3 text-sm text-[#11150f] outline-none focus:border-[#568262]"
+                  className="mt-2 w-full rounded-md border border-[var(--mf-border)] bg-[var(--bg-deep-navy)] px-3 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[#568262]"
                   placeholder={t.optional}
                 />
               </label>
             </div>
 
             <label className="mt-4 block">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7d8578]">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                 {t.message}
               </span>
               <textarea
+                aria-label={t.message}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 rows={5}
-                className="mt-2 w-full resize-none rounded-md border border-black/10 bg-[#f7f8f4] px-3 py-3 text-sm leading-6 text-[#11150f] outline-none focus:border-[#568262]"
+                className="mt-2 w-full resize-none rounded-md border border-[var(--mf-border)] bg-[var(--bg-deep-navy)] px-3 py-3 text-sm leading-6 text-[var(--text-primary)] outline-none focus:border-[#568262]"
                 placeholder={t.messagePlaceholder}
               />
             </label>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button type="submit" className="px-5 py-3">
-                {t.saveTicket}
-              </Button>
               <Button
                 type="button"
-                variant="secondary"
                 onClick={saveDraft}
                 className="px-5 py-3"
               >
                 {t.saveDraft}
+              </Button>
+              <Button type="submit" variant="secondary" className="px-5 py-3">
+                {t.saveTicket}
               </Button>
               <Button
                 type="button"
@@ -457,7 +444,7 @@ export default function SupportPage() {
               </Button>
             </div>
             {status ? (
-              <p className="mt-4 text-sm leading-6 text-[#62695d]">{status}</p>
+              <p role="status" className="mt-4 text-sm leading-6 text-[var(--text-secondary)]">{status}</p>
             ) : null}
           </form>
         </main>
@@ -488,14 +475,14 @@ export default function SupportPage() {
               {tickets.slice(0, 6).map((ticket) => (
                 <article
                   key={ticket.id}
-                  className="rounded-md border border-white/10 bg-white/[0.06] p-3"
+                  className="rounded-md border border-white/10 bg-[var(--bg-deep-navy)]/[0.06] p-3"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-xs font-semibold text-white">
                       {trackingCode(ticket)}
                     </span>
                     <StatusPill tone={ticket.priority === "p1" ? "caution" : "planned"}>
-                      {ticket.status}
+                      {locale === "zh" ? "仅本地" : "Local only"}
                     </StatusPill>
                   </div>
                   <p className="mt-2 text-xs font-semibold text-white/80">
@@ -510,24 +497,24 @@ export default function SupportPage() {
           </SurfaceCard>
 
           <SurfaceCard className="p-5">
-            <h2 className="text-sm font-semibold text-[#11150f]">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               {t.draftsTitle}
             </h2>
             <div className="mt-4 space-y-3">
               {drafts.length === 0 ? (
-                <p className="rounded-md border border-dashed border-black/16 bg-[#f7f8f4] p-4 text-sm leading-6 text-[#62695d]">
+                <p className="rounded-md border border-dashed border-[var(--mf-border)] bg-[var(--bg-deep-navy)] p-4 text-sm leading-6 text-[var(--text-secondary)]">
                   {t.draftsEmpty}
                 </p>
               ) : null}
               {drafts.map((draft) => (
                 <article
                   key={draft.id}
-                  className="rounded-md border border-black/8 bg-[#f7f8f4] p-3"
+                  className="rounded-md border border-[var(--mf-border)] bg-[var(--bg-deep-navy)] p-3"
                 >
-                  <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7d8578]">
+                  <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                     {draft.ticketType}
                   </div>
-                  <p className="mt-2 text-sm font-semibold text-[#11150f]">
+                  <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
                     {draft.subject || t.untitledDraft}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -560,7 +547,7 @@ export default function SupportPage() {
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-md border border-white/10 bg-white/[0.06] p-3">
+    <div className="rounded-md border border-white/10 bg-[var(--bg-deep-navy)]/[0.06] p-3">
       <div className="text-xs text-white/48">{label}</div>
       <div className="mt-1 text-2xl font-semibold text-white">{value}</div>
     </div>

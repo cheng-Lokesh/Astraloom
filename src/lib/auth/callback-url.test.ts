@@ -15,3 +15,10 @@ describe("authentication callback URL policy", () => {
     expect(getSafeNextPath("//example.invalid")).toBe("/app/new/intake");
   });
 });
+
+it("preserves a local preset and checks the destination origin", () => {
+  expect(new URL(getCanonicalAuthCallbackUrl("https://app.example.test", "/app/new/intake?preset=career")).searchParams.get("next"))
+    .toBe("/app/new/intake?preset=career");
+  expect(getSafeNextPath(String.raw`/\example.invalid`)).toBe("/app/new/intake");
+  expect(getSafeNextPath("/app/..//example.invalid")).toBe("/app/new/intake");
+});

@@ -242,10 +242,10 @@ begin
   role:=actor->>'role'; active_self:=case when item->>'pathKey'='main' then core_key else item->>'pathKey' end;
   if item->>'pathKey'<>'main' and not exists(select 1 from jsonb_array_elements(p_rules->'strategies') where value->>'participantKey'=item->>'pathKey') then return false; end if;
   if role in ('user_core','user_variant') and item->>'actorKey'<>active_self then return false; end if;
-  if (select count(*) from jsonb_array_elements(p_rules->'actions') where value->>'pathKey'=item->>'pathKey')>case when p_horizon=30 then 3 else 6 end then return false; end if;
+  if (select count(*) from jsonb_array_elements(p_rules->'actions') where value->>'pathKey'=item->>'pathKey')>(case when p_horizon=30 then 3 else 6 end) then return false; end if;
   previous:=null;
   if item#>>'{when,kind}'='at_tick' then
-   if (item#>>'{when,tickIndex}')::numeric>=case when p_horizon=30 then 3 else 6 end then return false; end if;
+   if (item#>>'{when,tickIndex}')::numeric>=(case when p_horizon=30 then 3 else 6 end) then return false; end if;
   else
    previous:=seen->(item#>>'{when,ruleKey}');
    if previous is null or previous->>'pathKey' is distinct from item->>'pathKey' then return false; end if;

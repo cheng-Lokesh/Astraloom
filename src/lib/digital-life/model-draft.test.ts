@@ -55,7 +55,7 @@ describe("current model draft durable boundary", () => {
     expect(db.from).not.toHaveBeenCalled();
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
-  it.each(["?prepare_version=v3", "?prepare_version=v2&prepare_version=v2", "?prepare_version=v2&owner=someone"])("rejects unsupported or ambiguous preparation selectors %s", async query => {
+  it.each(["?prepare_version=v4", "?prepare_version=v2&prepare_version=v2", "?prepare_version=v2&owner=someone"])("rejects unsupported or ambiguous preparation selectors %s", async query => {
     state.caller = caller({ source: fixture().source, current: null });
     expect((await GET(new Request(`http://local/api/sandbox/model-draft${query}`))).status).toBe(422);
     expect((state.caller as ReturnType<typeof caller>).rpc).not.toHaveBeenCalled();

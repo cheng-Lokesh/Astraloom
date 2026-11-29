@@ -121,6 +121,7 @@ grant select on m1_run_fixture to service_role, authenticated;
 -- Use the production reservation admission before the existing artifact,
 -- ownership and feedback assertions. Only disposable fixture inputs change;
 -- the canonical Event/Claim/Report payloads remain the original test payloads.
+\ir ../test-fixtures/forecast_bundle.sql
 create function pg_temp.m1_reserved_bundle(key_id uuid,template jsonb) returns jsonb language plpgsql security invoker as $$
 declare reservation record; source jsonb; graph jsonb; profile_row jsonb; agents jsonb; edges jsonb; feedback jsonb; rules jsonb;
   real_now text:=to_char(date_trunc('milliseconds',clock_timestamp()) at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
@@ -132,7 +133,7 @@ begin
   select jsonb_agg(jsonb_build_object('id',e->'id','fromAgentId',e->'from_agent_id','toAgentId',e->'to_agent_id','relationshipType',e->'relationship_type','evidenceRefs',e->'evidence_refs') order by ord) into edges from jsonb_array_elements(source->'relation_edges') with ordinality t(e,ord);
   select jsonb_build_object('source','account_feedback','signals',coalesce(jsonb_agg(jsonb_build_object('rating',f->>'rating','targetType',f->>'target_type','createdAt',f->>'created_at') order by ord),'[]'::jsonb)) into feedback from jsonb_array_elements(source->'feedback_logs') with ordinality t(f,ord);
   rules:=jsonb_build_object('version','digital-life-rules-v1','graphSnapshotId',graph->'id','agentSnapshotId',graph->'agent_snapshot_id','profileRevision',coalesce(profile_row->'revision','0'::jsonb),'strategies','[]'::jsonb,'actions','[]'::jsonb);
-  return template||jsonb_build_object(
+  return pg_temp.with_forecast_lock(template||jsonb_build_object(
     'forecastTiming',jsonb_build_object('acceptedAt',reservation.accepted_at,'simulationStartAt',reservation.simulation_start_at,'boundaryAt',real_now,'lockedAt',real_now,'generatedPersistedAt',real_now),
     'sourceBoundary',jsonb_build_object('updatedAt',real_now),
     'inputSnapshot',jsonb_build_object('ownerId',graph->'user_id','seedContextId',graph->'seed_context_id','graphSnapshotId',graph->'id','agentSnapshotId',graph->'agent_snapshot_id','horizonDays',30,
@@ -140,7 +141,7 @@ begin
       'seedSummary',btrim(left(concat_ws(' ',source#>>'{seed_contexts,user_question}',source#>>'{seed_contexts,raw_context}'),4000)),
       'safetyLevel',graph->'safety_level','agents',agents,'edges',edges,'calibrationSnapshot',feedback,'digitalLifeModel',jsonb_build_object('rules',rules),
       'realityProfileSnapshot',jsonb_build_object('ownerId',graph->'user_id','seedContextId',graph->'seed_context_id','profileId',profile_row->'id','revision',coalesce(profile_row->'revision','0'::jsonb),'profile',public.formal_run_frozen_profile(profile_row))),
-    'symbolicLensSnapshot',source->'symbolic_lens');
+    'symbolicLensSnapshot',source->'symbolic_lens'));
 end; $$;
 
 set local role authenticated;

@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import { expect, it } from "vitest";
 import { build } from "vite";
 import path from "node:path";
@@ -5,7 +6,7 @@ import { createRequire } from "node:module";
 
 it("offers explicit reconciliation of a stale saved model after only Reality profile changes", async () => {
   const require = createRequire(import.meta.url);
-  const { chromium } = require(path.join(process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules", "playwright"));
+  const { chromium } = require(path.join(process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules"), "playwright"));
   const fixture = `import React from 'react';import {createRoot} from 'react-dom/client';import {FormalRunStarter} from '@/components/formal-sandbox/run-starter';globalThis.React=React;
   const oldContext={graphSnapshotId:'30000000-0000-4000-8000-000000000001',agentSnapshotId:'40000000-0000-4000-8000-000000000001',profileRevision:1,agents:[{key:'person-1',label:'本人',role:'user_core'},{key:'person-2',label:'谨慎分身',role:'user_variant'}],relationships:[],resources:[{key:'resource-1',label:'学习时间',available:8,minimum:1,maximum:20,unit:'小时',usePerTick:null,classification:'fact',evidenceSummary:'本人记录'}],variables:[{key:'pressure-1',category:'pressure',label:'协作压力',value:'需要协调',classification:'fact',evidenceSummary:'本人记录'}]};
   const context={...oldContext,profileRevision:2,resources:[{...oldContext.resources[0],available:6}],variables:[{...oldContext.variables[0],value:'压力较低'}]};const sourceContext={version:'digital-life-model-draft-source-v2',signature:'a'.repeat(64),modelContext:oldContext};let preparedSourceContext={version:'digital-life-model-draft-source-v2',signature:'b'.repeat(64),modelContext:context};
@@ -16,7 +17,7 @@ it("offers explicit reconciliation of a stale saved model after only Reality pro
   let draft={version:'digital-life-model-draft-v2',status:'stale',currentRevision:2,horizonDays:30,sourceContext,currentSourceContext:preparedSourceContext,draftRules};window.reconciliationTest={saves:[],runs:[],prepares:[],navigated:'',failSave:true,failRun:true,changed:false,scopeChanged:false};let uuid=20;Object.defineProperty(crypto,'randomUUID',{value:()=>'50000000-0000-4000-8000-'+String(uuid++).padStart(12,'0')});window.fetch=async(url,init)=>{url=String(url);const ok=data=>new Response(JSON.stringify({ok:true,...data}));if(url.includes('model-draft')){if(url.includes('reconcile_revision')){window.reconciliationTest.prepares.push(url);if(window.reconciliationTest.scopeChanged)return new Response(JSON.stringify({ok:false,error_code:'model_reconciliation_scope_changed'}),{status:409});return ok({draft,preparedSourceContext:window.reconciliationTest.changed?{...preparedSourceContext,signature:'c'.repeat(64),modelContext:{...context,profileRevision:3}}:preparedSourceContext,reconciliation})}if(!init?.body)return ok({draft});const input=JSON.parse(init.body);window.reconciliationTest.saves.push(input);if(window.reconciliationTest.failSave)return new Response(JSON.stringify({ok:false,error_code:'persistence_failed'}),{status:500});draft={...draft,status:'current',currentRevision:3,version:input.version,sourceContext:input.sourceContext,currentSourceContext:input.sourceContext,draftRules:input.draftRules};return ok({idempotent:true,draft})}if(url.includes('model-context'))return ok({context});if(url==='/api/sandbox/runs'){window.reconciliationTest.runs.push(JSON.parse(init.body));if(window.reconciliationTest.failRun)return new Response(JSON.stringify({ok:false,error_code:'persistence_failed'}),{status:500});return ok({idempotent:true,run:{id:'60000000-0000-4000-8000-000000000001',status:'completed'}})}return new Response(JSON.stringify({ok:false,error_code:'unavailable'}),{status:500})};createRoot(document.getElementById('root')).render(React.createElement(FormalRunStarter,{currentDraftMode:true}));`;
   const built = await build({ configFile: false, root: process.cwd(), logLevel: "silent", resolve: { alias: { "@": path.join(process.cwd(), "src"), "next/navigation": "virtual:navigation", "next/link": "virtual:link" } }, plugins: [{ name: "reconciliation-ui-fixture", resolveId(id) { if (id.startsWith("virtual:")) return `\0${id}`; }, load(id) { if (id === "\0virtual:fixture") return fixture; if (id === "\0virtual:navigation") return "export function useRouter(){return {push:url=>window.reconciliationTest.navigated=url}}"; if (id === "\0virtual:link") return "import React from 'react';export default function Link(props){return React.createElement('a',props)}"; } }], build: { write: false, minify: false, rollupOptions: { input: "virtual:fixture", output: { format: "iife", name: "ModelReconciliation" } } } });
   const bundle = (Array.isArray(built) ? built[0] : built) as { output: Array<{ type: string; code?: string }> };
-  const browser = await chromium.launch({ executablePath: process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+  const browser = await chromium.launch({ executablePath: testBrowserExecutable, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } }); page.setDefaultTimeout(4000);
     const errors: string[] = []; page.on("pageerror", (error: Error) => errors.push(error.message));
@@ -39,6 +40,7 @@ it("offers explicit reconciliation of a stale saved model after only Reality pro
     expect(await page.getByRole("button", { name: "应用核对结果到当前草稿", exact: true }).isDisabled()).toBe(true);
     await page.getByLabel("行动 2 核对新条件").fill("需要重新协调");
     await page.getByRole("button", { name: "应用核对结果到当前草稿", exact: true }).click();
+    await page.waitForFunction("document.body.textContent.includes('核对结果已装入当前草稿')");
     await page.getByLabel("修订投入量", { exact: true }).waitFor();
     expect(await page.getByLabel("修订投入量", { exact: true }).inputValue()).toBe("4");
     expect(await page.getByLabel("我重新确认行动 1 的模拟假设").isChecked()).toBe(false);

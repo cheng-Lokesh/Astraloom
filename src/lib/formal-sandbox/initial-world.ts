@@ -19,7 +19,7 @@ export const initialWorldSourceSchema = z.object({
   horizonDays: z.union([z.literal(30), z.literal(90)]),
   startedAt: z.string().datetime({ offset: true }), acceptedAt: z.string().datetime({ offset: true }).optional(),
   seedSummary: z.string().trim().min(1).max(4_000),
-  agents: z.array(digitalLifeAgentInputSchema).min(1).max(50), edges: z.array(digitalLifeEdgeInputSchema).min(1).max(200),
+  agents: z.array(digitalLifeAgentInputSchema).min(1).max(50), edges: z.array(digitalLifeEdgeInputSchema).max(200),
   safetyLevel: z.enum(["safe", "caution", "blocked", "downgraded"]),
   outcomeCalibration: frozenOutcomeCalibrationSchema.optional(),
 }).passthrough();
@@ -28,6 +28,7 @@ export const initialWorldSourceSchema = z.object({
 export function buildFormalSandboxInitialWorld(
   input: z.infer<typeof initialWorldSourceSchema>, digitalLifeModel: DigitalLifeModel,
   activePathKey: string, policyFingerprint: string, boundaryAt: string, planning?: FrozenDefaultPlanning,
+  change?: { variableKey: string; value: string },
 ) {
   const realityRuntime = {
     clock: () => boundaryAt,
@@ -174,6 +175,14 @@ export function buildFormalSandboxInitialWorld(
       limitations: ["Explicit user-authored conditional simulation rule, not observed behavior or private intent."],
       confirmationRequirement: "required" as const, confirmationStatus: "confirmed" as const,
     })),
+    ...(change ? [{
+      statement: `假设 ${change.variableKey} 的初始值为「${change.value}」。`,
+      subjectType: "external_variable" as const, category: "what_if_initial_condition",
+      epistemicStatus: "confirmed_for_simulation" as const, impactLevel: "high" as const,
+      supportingRealEvidenceIds: [], contradictingRealEvidenceIds: [],
+      limitations: ["仅用于本次条件对照。"], confirmationRequirement: "required" as const,
+      confirmationStatus: "confirmed" as const,
+    }] : []),
     ...(planning ? createPlanningAssumptions(planning) : []),
     ],
   });
@@ -195,20 +204,25 @@ export function buildFormalSandboxInitialWorld(
   const modeledProfileVariables = profileEntries.filter(({ key, field }) =>
     (key.startsWith("pressures.") || key.startsWith("externalVariables.")) && field.classification !== "unknown",
   );
-  const profileVariableSpecs = modeledProfileVariables.map(({ key, field }) => ({
-    id: worldIds("world_variable", key) as WorldVariableIdV2,
-    variableType: "enum" as const,
-    key: key.startsWith("pressures.") ? `pressure-${key.slice("pressures.".length)}` : `external-variable-${key.slice("externalVariables.".length)}`,
-    value: field.value,
-    allowedValues: [...new Set([field.value, ...digitalLifeModel.rules.actions.flatMap(rule => rule.pathKey === activePathKey && rule.operation.actionType === "update_external_variable" && rule.operation.variableKey === (key.startsWith("pressures.") ? `pressure-${key.slice("pressures.".length)}` : `external-variable-${key.slice("externalVariables.".length)}`) ? [rule.operation.value] : [])])],
-    provisional: field.classification === "assumption",
-    provenance: {
-      realEvidenceIds: field.classification === "fact" ? [evidenceIdFor(`reality.profile.${key.toLowerCase()}`)] : [],
-      assumptionIds: field.classification === "assumption" ? [assumptionIdFor(`reality_profile_${key}`)] : [],
+  const profileVariableSpecs = modeledProfileVariables.map(({ key, field }) => {
+    const variableKey = key.startsWith("pressures.") ? `pressure-${key.slice("pressures.".length)}` : `external-variable-${key.slice("externalVariables.".length)}`;
+    return {
+      id: worldIds("world_variable", key) as WorldVariableIdV2,
+      variableType: "enum" as const,
+      key: variableKey,
+      value: field.value,
+      allowedValues: [...new Set([field.value, ...digitalLifeModel.rules.actions.flatMap(rule =>
+        rule.pathKey === activePathKey && rule.operation.actionType === "update_external_variable" && rule.operation.variableKey === variableKey ? [rule.operation.value] : []),
+        ...(change?.variableKey === variableKey ? [change.value] : [])])],
       provisional: field.classification === "assumption",
-      visible: true as const,
-    },
-  }));
+      provenance: {
+        realEvidenceIds: field.classification === "fact" ? [evidenceIdFor(`reality.profile.${key.toLowerCase()}`)] : [],
+        assumptionIds: field.classification === "assumption" ? [assumptionIdFor(`reality_profile_${key}`)] : [],
+        provisional: field.classification === "assumption",
+        visible: true as const,
+      },
+    };
+  });
   const boundary = {
     seedContextId: input.seedContextId,
     schemaVersion: REALITY_BOUNDARY_SCHEMA_VERSION_V2,
@@ -269,7 +283,7 @@ export function buildFormalSandboxInitialWorld(
     })),
     relations: activeEdges.map((item) => ({
       id: worldIds("world_relation", item.id),
-      relationType: "collaborates_with" as const,
+      relationType: item.relationshipType === "participant" ? "participates_with" as const : "collaborates_with" as const,
       fromEntityId: entityIds.get(item.fromAgentId)!,
       toEntityId: entityIds.get(item.toAgentId)!,
       signal: "neutral" as const,

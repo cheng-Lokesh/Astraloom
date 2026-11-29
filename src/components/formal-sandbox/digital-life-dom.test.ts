@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
@@ -5,8 +6,8 @@ import { build } from "vite";
 import { expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const runtimeModules = process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
-const browserExecutable = process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const runtimeModules = process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules");
+const browserExecutable = testBrowserExecutable;
 const playwrightPath = path.join(runtimeModules, "playwright");
 type Locator = { waitFor(): Promise<void>; selectOption(value: string): Promise<void>; locator(value: string): Locator; count(): Promise<number>; fill(value: string): Promise<void>; isDisabled(): Promise<boolean>; check(): Promise<void>; click(): Promise<void>; focus(): Promise<void>; filter(value: { hasText: string }): Locator };
 type Page = { setDefaultTimeout(value: number): void; on(event: string, handler: (error: Error) => void): void; setContent(html: string): Promise<void>; addScriptTag(value: { content?: string }): Promise<void>; waitForFunction(fn: () => boolean): Promise<void>; getByLabel(label: string | RegExp): Locator; getByRole(role: string, value?: { name: string | RegExp; exact?: boolean }): Locator; evaluate<T>(fn: () => T): Promise<T> };
@@ -55,7 +56,7 @@ it.skipIf(!existsSync(playwrightPath) || !existsSync(browserExecutable))("uses r
     await page.getByRole("button", { name: "加入本次规则" }).click();
     expect(await page.getByRole("button", { name: /移除行动/ }).count()).toBe(2);
     await page.getByLabel("运行时间窗口").selectOption("30");
-    await page.waitForFunction(() => Boolean(document.body.textContent?.includes("原规则已清空")));
+    await page.waitForFunction(() => Boolean(document.body.textContent?.includes("原规则与规划授权已清空")));
     expect(await page.getByRole("button", { name: /移除行动/ }).count()).toBe(0);
     await page.getByLabel("行动人物").selectOption("person-4");
     await page.getByLabel("询问对象").selectOption("person-8");
@@ -84,7 +85,7 @@ it.skipIf(!existsSync(playwrightPath) || !existsSync(browserExecutable))("uses r
     await page.getByRole("button", { name: "开始 30 天运行", exact: true }).click();
     await page.waitForFunction(() => Boolean(window.navigation));
     expect(await page.evaluate(() => window.requests.map(item => item.horizon_days))).toEqual([30, 30]);
-    expect(await page.evaluate(() => window.requests.every(item => item.idempotency_key === window.requests[0].idempotency_key))).toBe(true);
+    expect(await page.evaluate(() => new Set(window.requests.map(item => item.idempotency_key)).size)).toBe(2);
     expect(await page.evaluate(() => window.requests.every(item => item.digital_life_rules.actions.length === 1))).toBe(true);
 
     const expirationPage = await browser.newPage({ viewport: { width: 375, height: 812 } });
@@ -109,14 +110,14 @@ it.skipIf(!existsSync(playwrightPath) || !existsSync(browserExecutable))("uses r
     await expirationPage.evaluate(() => { window.startErrorCode = "reservation_required"; });
     await expirationPage.getByRole("button", { name: "开始 30 天运行", exact: true }).click();
     expect(await expirationPage.evaluate(() => window.requests.length)).toBe(1);
-    await expirationPage.getByRole("alert").waitFor();
+    await expirationPage.getByRole("alert").filter({ hasText: "无法开始运行" }).waitFor();
     expect(await expirationPage.getByRole("button", { name: "保留规则，重新发起", exact: true }).count()).toBe(0);
     expect(await expirationPage.evaluate(() => window.requests.length)).toBe(1);
 
     await expirationPage.evaluate(() => { window.startErrorCode = "reservation_expired"; });
     await expirationPage.getByRole("button", { name: "开始 30 天运行", exact: true }).click();
     await expirationPage.waitForFunction(() => window.requests.length === 2);
-    expect(await expirationPage.evaluate(() => document.body.innerText)).toContain("首次请求冻结的运行时间窗口已过期");
+    await expirationPage.getByRole("alert").filter({ hasText: "首次请求冻结的运行时间窗口已过期" }).waitFor();
     await expirationPage.getByRole("alert").filter({ hasText: "首次请求冻结的运行时间窗口已过期" }).waitFor();
     expect(await expirationPage.getByRole("alert").filter({ hasText: "本次没有生成新的运行结果" }).count()).toBe(1);
     expect(await expirationPage.getByRole("button", { name: "保留规则，重新发起", exact: true }).count()).toBe(1);

@@ -1,10 +1,11 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { build } from "vite";
 import { beforeAll, describe, expect, it } from "vitest";
 
-const runtime = process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
-const executablePath = process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const runtime = process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules");
+const executablePath = testBrowserExecutable;
 type Probe = {
   locale: string;
   label: string;

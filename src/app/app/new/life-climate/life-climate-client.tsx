@@ -62,7 +62,7 @@ const copy = {
     readProfile: "Reading your saved life structure…",
     readHistory: "Reading saved comparisons…",
     profileRequired: "No long-horizon structure has been saved for the current formal account path yet.",
-    seedRequired: "Complete and submit a formal situation first, then save your life structure before starting Track B.",
+    seedRequired: "Describe one fact about your present situation to start your long-term outlook.",
     signInRequired: "Sign in to use a saved personal life structure and keep this comparison in your account history.",
     unavailable: "Your saved structure could not be loaded. Please try again.",
     openStart: "Open formal Start",
@@ -121,7 +121,7 @@ const copy = {
     readProfile: "正在读取已保存的人生结构…",
     readHistory: "正在读取已保存的路径对照…",
     profileRequired: "当前正式账户路径还没有保存长期生命结构资料。",
-    seedRequired: "请先完成并提交正式处境资料，再保存人生结构，然后开始路径 B。",
+    seedRequired: "写下一条你目前的真实情况，就能开始观察未来阶段。",
     signInRequired: "登录后才能读取个人已保存结构，并把对照结果保存在账户历史中。",
     unavailable: "暂时无法读取已保存结构，请稍后重试。",
     openStart: "打开正式开始页",
@@ -226,6 +226,23 @@ export function LifeClimateClient() {
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<RunRecord | null>(null);
   const pendingRequest = useRef<PendingRequest | null>(null);
+
+  const [baseline, setBaseline] = useState("");
+  const setupKey = useRef("");
+  async function initializeClimate() {
+    if (saving || !baseline.trim()) return;
+    setSaving(true);
+    setupKey.current ||= crypto.randomUUID();
+    try {
+      const response = await fetch("/api/life-climate/setup", {method:"POST", headers:{"content-type":"application/json"},
+        body:JSON.stringify({submissionKey:setupKey.current, baseline, consent:true})});
+      if (response.ok || (await response.json()).error_code === "existing_situation") {
+        await loadProfile();
+        setMessage("");
+      } else { setMessage(t.unavailable); }
+    } catch { setMessage(t.unavailable); }
+    finally { setSaving(false); }
+  }
 
   const loadProfile = useCallback(async () => {
     try {
@@ -420,7 +437,15 @@ export function LifeClimateClient() {
           </div>
           <div className="flex flex-wrap gap-3">
             {profileState === "unauthenticated" ? <ButtonLink href="/login?next=%2Fapp%2Fnew%2Flife-climate" className="min-h-11 !w-auto active:scale-95">{t.openStart}</ButtonLink> : null}
-            {profileState === "needs_seed" ? <ButtonLink href="/app/new/scene" className="min-h-11 !w-auto active:scale-95">{t.openStart}</ButtonLink> : null}
+            {profileState === "needs_seed" ? <div>
+              <label>{locale === "zh" ? "我的当前情况" : "My current situation"}
+                <textarea className="mf-input" maxLength={240} disabled={saving} value={baseline}
+                  onChange={event => {setBaseline(event.target.value); setupKey.current = "";}} />
+              </label>
+              <Button disabled={saving || !baseline.trim()} onClick={initializeClimate}>
+                {locale === "zh" ? "同意保存这条资料并开始" : "Save this fact and start"}
+              </Button>
+            </div> : null}
             {profileState === "needs_profile" ? <ButtonLink href="/app/reality-profile" className="min-h-11 !w-auto active:scale-95">{t.editProfile}</ButtonLink> : null}
             {profileState === "unavailable" ? <Button type="button" variant="secondary" className="min-h-11 active:scale-95" onClick={() => { setProfileState("loading"); void loadProfile(); }}>{t.reload}</Button> : null}
           </div>

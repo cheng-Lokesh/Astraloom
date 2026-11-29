@@ -4,11 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import * as ts from "typescript";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { FormalIntakeClient } from "./app/new/intake/formal-intake-client";
 import { projectRunningPhase, readRunningStatus } from "./app/simulation/running/running-workbench";
 import { createFormalSandboxClient } from "@/lib/formal-sandbox/client";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const root = process.cwd();
 
@@ -86,9 +88,9 @@ describe("M2.1 formal entry and legacy isolation", () => {
   it("offers the formal Track A intake and separate bounded Track B path from the new-scene route", async () => {
     const scene = await source("src/app/app/new/scene/page.tsx");
 
-    expect(scene).toContain("Track A");
+    expect(scene).toContain("描述我的处境");
     expect(scene).toContain('href="/app/new/intake"');
-    expect(scene).toContain("Track B");
+    expect(scene).toContain("观察长期人生气候");
     expect(scene).toContain('href="/app/new/life-climate"');
     expect(scene).not.toMatch(/TrialSampleButton|localStorage/);
   });
@@ -114,20 +116,23 @@ describe("M2.1 formal entry and legacy isolation", () => {
     ]);
 
     expect(page).toContain("createSupabaseServerClient");
-    expect(page).toContain('redirect("/login")');
+    expect(page).toContain("if (!auth.user?.id || auth.user.is_anonymous)");
     expect(page).not.toContain("IntakeLoginBoundary");
-    expect(intake).toContain('"30_days"');
-    expect(intake).toContain('"90_days"');
-    expect(intake).toContain('fetch("/api/seed-context"');
-    expect(intake).toContain("crypto.randomUUID()");
-    expect(intake).toContain('href="/app/new/people"');
+    const horizon = await source("src/components/astraloom/launch-controls.tsx");
+    expect(intake).toContain("AstralHorizon value={fields.timeWindow}");
+    expect(horizon).toContain('"30_days"');
+    expect(horizon).toContain('"90_days"');
+    expect(intake).toContain("prepareAutoSimulation");
+    expect(intake).toContain("launchAutoSimulation");
+    expect(intake).toContain("createSimulationRequestKeys()");
+    expect(intake).toContain('encodeURIComponent(response.data.runId)');
     expect(intake).not.toMatch(/Track B|1_year|3_years|5_years|localStorage|getRepositories|repository-provider|saveLocalDraft|local-first|remains on this device|Confirm people/i);
   });
 
   it("renders the formal privacy acknowledgement checkbox as a real 44px keyboard-focusable target", () => {
     const markup = renderToStaticMarkup(createElement(FormalIntakeClient));
 
-    expect(markup).toMatch(/<input[^>]+type="checkbox"[^>]+style="[^"]*min-height:44px;[^"]*min-width:44px"[^>]*>/);
+    expect(markup).toMatch(/<label[^>]*class="[^"]*min-h-11[^"]*"[^>]*>\s*<input[^>]+type="checkbox"[^>]+required/);
     expect(markup).toMatch(/<input[^>]+type="checkbox"[^>]+class="[^"]*focus-visible:outline[^"]*"[^>]*>/);
   });
 
@@ -186,9 +191,10 @@ describe("M2.1 formal entry and legacy isolation", () => {
   it("shows an honest no-run empty state while preserving the run-id status branch", async () => {
     const running = await source("src/app/app/simulation/running/running-workbench.tsx");
 
-    expect(running).toContain("当前没有正在运行的沙盘");
+    expect(running).toContain("选择要查看的推演");
+    expect(running).not.toContain("当前没有正在运行的沙盘");
     expect(running).toContain('href="/app/dashboard"');
-    expect(running).toContain('href="/app/new/scene"');
+    expect(running).toContain('href="/app/new/intake"');
     expect(running).toContain('href="/app/archive"');
     expect(running).toContain("params.get(\"run_id\")");
     expect(running).toContain("readRunningStatus(runId)");
@@ -209,17 +215,20 @@ describe("M2.1 formal entry and legacy isolation", () => {
     ]);
 
     expect(page).toContain("createSupabaseServerClient");
-    expect(page).toContain("登录后查看账户历史");
+    expect(page).toContain("!auth.user?.id || auth.user.is_anonymous");
+    expect(page).toContain("/login?next=%2Fapp%2Farchive");
     expect(page).toContain("ArchiveHistoryClient");
     expect(page).not.toMatch(/"use client"|createFormalSandboxClient|useEffect/);
-    expect(client).toContain("createFormalSandboxClient().history(12, undefined, horizon)");
-    expect(client).toContain("createFormalSandboxClient().history(12, cursor, horizon)");
+    expect(client).toMatch(/createFormalSandboxClient\(\)\s*\.history\(12, undefined, horizon\)/);
+    expect(client).toMatch(/createFormalSandboxClient\(\)\s*\.history\(12, cursor, horizon\)/);
   });
 
   it("keeps the formal primary navigation free of sample and standalone Result destinations", async () => {
     const shell = await source("src/components/app-shell.tsx");
 
-    expect(shell).toContain('href: "/app/new/scene", label: "Start"');
-    expect(shell).not.toMatch(/\/demo|trial|sample|href: "\/app\/simulation\/result"/i);
+    expect(shell).toContain('path: "/app/dashboard"');
+    const paths = [...shell.matchAll(/path: "([^"]+)"/g)].map(match => match[1]);
+    expect(paths.length).toBeGreaterThan(0);
+    expect(paths.every(path => !/demo|trial|sample|^\/app\/simulation\/result$/.test(path))).toBe(true);
   });
 });

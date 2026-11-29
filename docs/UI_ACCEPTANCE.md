@@ -788,6 +788,44 @@ not real-account/Auth/DB acceptance. See the [reality review TDD
 record](testing/reality-review-loop.tdd.md) for command, fixture, screenshots,
 and delivery boundary.
 
+#### Track A formal Run watchpoint review candidate (2026-10-20)
+
+On the existing Result observation surface, show only the supported watchpoints
+returned for that Run's frozen main-path criteria. Make the distinction between
+the frozen simulation condition and the user's later observation visible. A
+watchpoint action may select its exact observation target and review group, but
+must not fill actual values, dates, or confirmations from the simulation. The
+user explicitly records their own observation; one saved receipt is reviewed
+at a time. Missing and null values stay unknown, and no values are borrowed
+from another receipt, Run, strategy path, or current profile.
+
+Show local review states as unknown, consistent with the frozen condition, or
+needs review, with a short reason. A visible-response check requires the exact
+linked request, actual order, visible response source, and required scope
+confirmations. A resource-guard check compares the recorded pre-action balance
+and action using the same actual time. A local difference is only a prompt to
+review that condition; the UI must not call it scenario accuracy, calibration,
+real-world probability, or automatic learning. Any affected steps are recorded
+simulation successors in the same sample, not future real-world events.
+
+If `watchpoints` is absent on a legacy response, or a present valid DTO has
+status `not_recorded` or `unsupported`, explain the limitation and keep the
+existing observation form available only when the ordinary outcomes projection
+and its targets are valid. Never retrofit criteria onto an old Run. Show only
+safe labels, ordinals, and evidence-linked step references. The watchpoint panel
+must not copy a raw `Claim.statement`.
+
+The 2026-11-15 follow-up adds a fail-closed boundary for a present malformed,
+dangling, or cross-linked typed DTO: reject the complete typed outcomes
+projection, hide or disable every observation-write control for that response,
+and keep the original Result content readable. A panel-local alert cannot
+authorize the parent observation form. The existing Result surface still has a
+separate known readability boundary where `trajectory_cluster_v2_<hash>` can
+appear in a Claim statement, so this panel does not establish that every string
+on the full Result page is free of internal technical text. Focused UI tests
+and limited mock browser checks are not real-account/Auth/database acceptance;
+see the [watchpoint TDD record](testing/watchpoint-review.tdd.md).
+
 #### New-situation Reality Profile continuation candidate (2026-10-19)
 
 The Scene page and Dashboard offer an explicit route to start a new situation
@@ -940,13 +978,17 @@ confirmation resets, history isolation, and locked retry recovery without real
 writes. Root reviewed four focused screenshots and found no clipping in those
 areas; this is not a global-shell visual acceptance or real-account UI check.
 
-The editor still permits selecting a prerequisite order the engine correctly
-rejects, with insufficient explanation before submit. Keep this as a known,
-non-blocking UX guidance gap for follow-up; do not loosen the production schema
-or imply every possible rule combination is valid. API responses provide the
-authoritative rejection; the mock harness's bare 422 behavior is not evidence
-of a production deadlock. Actual source/intents/runs APIs returned 503 and the
-legacy Profile API returned 500 in the unconfigured preview; those are
-configuration/Auth gates, not passes. Database/RLS, authenticated account,
-real cross-device recovery, and global visual acceptance remain unverified.
+The initial B3 preview recorded a non-blocking gap: the editor could offer a
+prerequisite order that the engine rejects, without enough explanation. The
+2026-10-20 `authoring.ts` helper follow-up filters choices against the fixed
+execution phase, stage, path, and same-phase order; it flags missing, self,
+cross-path, or cyclic prerequisites and gives an inline explanation when an
+existing selection becomes invalid. This closes the identified authoring
+guidance gap only within the reviewed cases. The engine/API remains authoritative
+and not every valid rule combination is guaranteed. Do not loosen the production
+schema. Actual source/intents/runs APIs returned 503 and the legacy Profile API
+returned 500 in the unconfigured preview; those are configuration/Auth gates,
+not passes. Database/RLS, authenticated account, real cross-device recovery,
+and global visual acceptance remain unverified. The bounded helper follow-up is
+recorded in the [B3 TDD record](testing/life-climate-b3.tdd.md).
 Broader evidence and delivery gates are in the [B3 TDD record](testing/life-climate-b3.tdd.md).

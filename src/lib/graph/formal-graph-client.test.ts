@@ -183,13 +183,13 @@ describe("FormalGraphController", () => {
     expect(JSON.stringify(subject.state)).not.toContain("private");
   });
 
-  it("rejects a Graph whose relationship only connects the user core and a parallel variant", async () => {
+  it("can compare two paths for a solitary participant", async () => {
     const nonNpcEdge = { ...edge, to_agent_id: variant.id };
     const subject = controller(recoverFetch({ agents: [core, variant], graph, edges: [nonNpcEdge] }));
 
     await subject.recover();
 
-    expect(subject.state).toMatchObject({ phase: "failure", graph: null, edges: [] });
+    expect(subject.state).toMatchObject({ phase: "ready", graph, edges: [nonNpcEdge] });
   });
 
   it.each([

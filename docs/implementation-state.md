@@ -1,5 +1,7 @@
 # Project Astraloom Implementation State
 
+> 历史工程记录。开始当前项目工作时，先读[产品总纲](../PRODUCT.md)；本文中的阶段、路径和任务指针仅供追溯。
+
 Snapshot date: 2026-05-23
 
 This file is the compact recovery point for future Codex sessions. Read this before reading the longer task notes.

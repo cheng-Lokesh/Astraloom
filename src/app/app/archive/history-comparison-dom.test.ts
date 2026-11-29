@@ -1,11 +1,12 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
 
-const runtime = process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
-const executablePath = process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const runtime = process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules");
+const executablePath = testBrowserExecutable;
 type Locator = { waitFor(): Promise<void>; count(): Promise<number>; click(): Promise<void>; focus(): Promise<void> };
 type Page = { setDefaultTimeout(value: number): void; setContent(html: string): Promise<void>; addScriptTag(input: { content: string }): Promise<void>; evaluate<T>(fn: () => T): Promise<T>; getByRole(role: string, input: { name: string; exact?: boolean }): Locator; keyboard: { press(key: string): Promise<void> }; locator(selector: string): Locator; close(): Promise<void> };
 type Browser = { newPage(input?: { viewport: { width: number; height: number } }): Promise<Page>; close(): Promise<void> };
@@ -27,7 +28,8 @@ describe.skipIf(!existsSync(path.join(runtime, "playwright")) || !existsSync(exe
       expect(await page.locator("details").count()).toBe(16);
       const filter = page.getByRole("checkbox", { name: "仅查看差异与未记录项", exact: true });
       await filter.click();
-      expect(await page.locator("details").count()).toBe(4);
+      expect(await page.locator("details").count()).toBe(5);
+      expect(await page.getByRole("link", { name: "各自已采用的观察修正 · 两侧均未记录", exact: true }).count()).toBe(1);
       expect(await page.getByRole("link", { name: "各自模拟步骤 · 相同内容", exact: true }).count()).toBe(0);
       await page.getByRole("link", { name: "资源量与上下限 · 差异", exact: true }).waitFor();
       const summary = page.locator('details[id$="-resources"] > summary');

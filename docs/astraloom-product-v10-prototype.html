@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astraloom — 旗舰产品界面原型 V10（回归原图 · 现代高清晰重构）</title>
+  <style>
+    @font-face {
+      font-family: "Hanken Grotesk Local";
+      src: url("../src/app/fonts/hanken-grotesk/HankenGrotesk-Variable.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Marcellus Local";
+      src: url("../src/app/fonts/marcellus/Marcellus-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrains Mono Local";
+      src: url("../src/app/fonts/jetbrains-mono/JetBrainsMono-Variable.ttf") format("truetype");
+      font-weight: 100 800;
+      font-display: swap;
+    }
+
+    :root {
+      /* === 纯黑黑曜石 × 钛白星光 × 冷月银蓝（彻底告别土金色） === */
+      --bg-void: #05060A;
+      --bg-surface: rgba(13, 15, 22, 0.78);
+      --bg-surface-solid: #0C0E14;
+      --bg-surface-hover: rgba(20, 24, 34, 0.88);
+      --bg-elevated: #131722;
+
+      /* === 极高可读性文字阶梯 === */
+      --text-white: #FFFFFF;
+      --text-primary: #F2F4F8;
+      --text-secondary: #B2BAC9;
+      --text-muted: #7F899C;
+
+      /* === 现代冷冽星光强调色（钛白 + 星雾月银蓝） === */
+      --gold: #A8C4EC;
+      --gold-bright: #E4EEFC;
+      --gold-soft: rgba(168, 196, 236, 0.12);
+      --gold-border: rgba(186, 210, 244, 0.30);
+
+      /* === 克制认知语义色（Linear 级现代微标） === */
+      --jade: #5AD1A4;
+      --jade-bg: rgba(90, 209, 164, 0.12);
+      --amber: #EAB354;
+      --amber-bg: rgba(234, 179, 84, 0.13);
+      --astral: #7BA8E8;
+      --astral-bg: rgba(123, 168, 232, 0.13);
+      --unknown: #98A2B3;
+      --unknown-bg: rgba(152, 162, 179, 0.12);
+
+      /* === 边框与圆角（现代旗舰产品语言） === */
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-mid: rgba(255, 255, 255, 0.16);
+      --border-hi: rgba(255, 255, 255, 0.26);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --radius-pill: 999px;
+
+      /* === 现代高清晰字体栈（绝不使用模糊楷体） === */
+      --font-sans: "Hanken Grotesk Local", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-brand: "Marcellus Local", Georgia, serif;
+      --font-mono: "JetBrains Mono Local", ui-monospace, SFMono-Regular, monospace;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+    button { cursor: pointer; background: none; border: 0; padding: 0; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    /* ============================================================
+       原图圣殿穹顶背景：高清透出 + 底部无缝融入纯黑镜面
+       ============================================================ */
+    .sanctuary-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: var(--bg-void);
+    }
+    .sanctuary-bg img {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      min-width: 1200px;
+      height: 78vh;
+      min-height: 620px;
+      object-fit: cover;
+      object-position: center 36%;
+      opacity: 0.44;
+      filter: contrast(1.08) saturate(0.92);
+      transition: opacity 400ms var(--ease);
+    }
+    .sanctuary-bg.dimmed img { opacity: 0.22; }
+    .sanctuary-veil {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 55% 42% at 50% 18%, rgba(168, 196, 236, 0.14) 0%, transparent 65%),
+        radial-gradient(ellipse 80% 60% at 50% 30%, rgba(5, 6, 10, 0.18) 0%, rgba(5, 6, 10, 0.72) 68%, rgba(5, 6, 10, 0.98) 100%),
+        linear-gradient(180deg, rgba(5, 6, 10, 0.72) 0%, rgba(5, 6, 10, 0.28) 26%, rgba(5, 6, 10, 0.88) 66%, #05060A 84%);
+    }
+
+    /* ============================================================
+       极简悬浮顶栏（彻底告别臃肿 B 端侧栏 + 6 按钮工具栏）
+       ============================================================ */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 64px;
+      padding: 0 clamp(20px, 4vw, 48px);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      background: rgba(5, 6, 10, 0.72);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(168, 196, 236, 0.22), rgba(168, 196, 236, 0.05));
+      border: 1px solid var(--gold-border);
+      color: var(--gold-bright);
+    }
+    .brand-word {
+      font-family: var(--font-brand);
+      font-size: 19px;
+      letter-spacing: 0.06em;
+      color: var(--text-white);
+    }
+
+    .nav-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+    }
+    .nav-pill {
+      height: 34px;
+      padding: 0 16px;
+      border-radius: var(--radius-pill);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 180ms var(--ease);
+    }
+    .nav-pill:hover { color: var(--text-white); }
+    .nav-pill.active {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text-white);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .cmd-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+      color: var(--text-secondary);
+      transition: all 180ms var(--ease);
+    }
+    .cmd-btn:hover {
+      border-color: var(--border-mid);
+      color: var(--text-white);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+    }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold-bright);
+      background: linear-gradient(145deg, #1E2230, #0E1018);
+      border: 1px solid var(--border-mid);
+    }
+
+    /* ============================================================
+       主舞台容器
+       ============================================================ */
+    .stage {
+      position: relative;
+      z-index: 10;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 56px clamp(20px, 4vw, 40px) 96px;
+    }
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 260ms var(--ease); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       VIEW 1: 推演台主界面（旗舰 C 端产品感）
+       ============================================================ */
+    .hero-head {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 36px;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(14, 16, 22, 0.72);
+      border: 1px solid var(--gold-border);
+      backdrop-filter: blur(12px);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--gold-bright);
+      letter-spacing: 0.02em;
+    }
+    .hero-title {
+      margin: 20px 0 0;
+      font-size: clamp(32px, 4.4vw, 48px);
+      font-weight: 600;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--text-white);
+      text-shadow: 0 4px 32px rgba(0, 0, 0, 0.72);
+    }
+    .hero-sub {
+      margin: 14px auto 0;
+      max-width: 560px;
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.75);
+    }
+
+    /* === 核心推演输入舱（Sculptural Command Composer） === */
+    .composer-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 1px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(168, 196, 236, 0.42) 0%, rgba(255, 255, 255, 0.14) 40%, rgba(255, 255, 255, 0.06) 100%);
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.78),
+        0 0 48px rgba(168, 196, 236, 0.08);
+      transition: box-shadow 260ms var(--ease);
+    }
+    .composer-wrap:focus-within {
+      background: linear-gradient(180deg, rgba(228, 238, 252, 0.72) 0%, rgba(168, 196, 236, 0.28) 55%, rgba(255, 255, 255, 0.12) 100%);
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.85),
+        0 0 60px rgba(168, 196, 236, 0.16);
+    }
+    .composer {
+      border-radius: 17px;
+      background: rgba(11, 13, 19, 0.88);
+      backdrop-filter: blur(28px) saturate(140%);
+      -webkit-backdrop-filter: blur(28px) saturate(140%);
+      padding: 20px 22px 16px;
+    }
+    .composer textarea {
+      width: 100%;
+      min-height: 92px;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text-white);
+    }
+    .composer textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .composer-bar {
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .composer-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+    }
+    .seg button {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 160ms var(--ease);
+    }
+    .seg button.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-white);
+    }
+    .ghost-chip {
+      height: 38px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+      transition: all 180ms var(--ease);
+    }
+    .ghost-chip:hover {
+      border-color: var(--border-mid);
+      color: var(--text-white);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    /* 高对比暖象牙金主按钮：一眼聚焦，极度清晰 */
+    .btn-primary {
+      height: 42px;
+      padding: 0 22px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #0B0C10;
+      background: linear-gradient(180deg, #FFFFFF 0%, #E4E9F2 100%);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.65) inset,
+        0 10px 28px rgba(168, 196, 236, 0.24);
+      transition: transform 160ms var(--ease), box-shadow 200ms var(--ease), filter 180ms ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.04);
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.8) inset,
+        0 14px 34px rgba(168, 196, 236, 0.34);
+      transform: translateY(-1px);
+    }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-white);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-mid);
+      transition: all 180ms var(--ease);
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--border-hi);
+    }
+
+    .quick-meta {
+      max-width: 780px;
+      margin: 14px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .quick-meta a, .quick-meta button {
+      font-size: 13px;
+      color: var(--text-secondary);
+      transition: color 160ms ease;
+    }
+    .quick-meta a:hover, .quick-meta button:hover { color: var(--gold-bright); }
+
+    /* ============================================================
+       现代卡片区块（干干净净，文字锐利，绝无花哨装饰干扰）
+       ============================================================ */
+    .section {
+      margin-top: 56px;
+    }
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-white);
+    }
+    .section-head span, .section-head button {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .section-head button:hover { color: var(--gold-bright); }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .scenario-card {
+      text-align: left;
+      padding: 20px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 200ms var(--ease), background-color 200ms var(--ease), transform 200ms var(--ease);
+    }
+    .scenario-card:hover {
+      border-color: var(--gold-border);
+      background: var(--bg-surface-hover);
+      transform: translateY(-2px);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-tag {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--gold);
+    }
+    .card-glyph {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      color: var(--gold-bright);
+    }
+    .scenario-card h3 {
+      margin: 12px 0 0;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-white);
+    }
+    .scenario-card p {
+      margin: 8px 0 0;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+    .card-action {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 180ms ease;
+    }
+    .scenario-card:hover .card-action { color: var(--gold-bright); }
+
+    /* 最近推演列表 */
+    .recent-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .recent-card {
+      padding: 20px 22px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 200ms var(--ease), background-color 200ms var(--ease);
+    }
+    .recent-card:hover {
+      border-color: var(--border-mid);
+      background: var(--bg-surface-hover);
+    }
+    .recent-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .recent-card h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-white);
+    }
+    .recent-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* 四态认知微标（现代、清晰、不喧宾夺主） */
+    .ep-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .ep-reality { color: var(--jade); background: var(--jade-bg); border: 1px solid rgba(90, 209, 164, 0.28); }
+    .ep-hypothesis { color: var(--amber); background: var(--amber-bg); border: 1px dashed rgba(234, 179, 84, 0.42); }
+    .ep-simulation { color: var(--astral); background: var(--astral-bg); border: 1px solid rgba(123, 168, 232, 0.30); }
+    .ep-unknown { color: var(--unknown); background: var(--unknown-bg); border: 1px dotted rgba(152, 162, 179, 0.42); }
+
+    /* ============================================================
+       VIEW 2: 推演结果视图（清晰展示产品信息架构）
+       ============================================================ */
+    .result-header {
+      padding: 24px 28px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .result-header h1 {
+      margin: 8px 0 0;
+      font-size: clamp(22px, 2.6vw, 28px);
+      font-weight: 600;
+      color: var(--text-white);
+      letter-spacing: -0.015em;
+    }
+    .result-stats {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .subtabs {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 12px;
+    }
+    .subtab {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 160ms ease;
+    }
+    .subtab:hover { color: var(--text-white); background: rgba(255, 255, 255, 0.05); }
+    .subtab.active {
+      color: var(--text-white);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .claims-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .claim-card {
+      text-align: left;
+      padding: 20px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: all 180ms var(--ease);
+    }
+    .claim-card:hover { border-color: var(--border-mid); background: var(--bg-surface-hover); }
+    .claim-card.selected {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(168, 196, 236, 0.1) 0%, rgba(14, 16, 22, 0.92) 100%);
+      box-shadow: 0 0 0 1px rgba(168, 196, 236, 0.25);
+    }
+    .claim-card h3 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 600;
+      line-height: 1.5;
+      color: var(--text-white);
+    }
+    .claim-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+
+    .timeline-box {
+      margin-top: 24px;
+      padding: 24px 26px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+    .timeline-list {
+      margin: 20px 0 0;
+      padding: 0 0 0 22px;
+      list-style: none;
+      border-left: 1px solid var(--border-mid);
+      display: grid;
+      gap: 16px;
+    }
+    .tick-item {
+      position: relative;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      transition: all 200ms var(--ease);
+    }
+    .tick-item::before {
+      content: "";
+      position: absolute;
+      left: -28px;
+      top: 22px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--bg-void);
+      border: 2px solid var(--border-hi);
+    }
+    .tick-item.highlighted {
+      border-color: var(--gold-border);
+      background: rgba(232, 197, 123, 0.07);
+    }
+    .tick-item.highlighted::before {
+      border-color: var(--gold);
+      background: var(--gold);
+      box-shadow: 0 0 12px rgba(232, 197, 123, 0.7);
+    }
+    .tick-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tick-head strong {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-white);
+    }
+    .tick-head span {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .tick-item p {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* 轻量 Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 80;
+      transform: translate(-50%, 14px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      background: #141721;
+      border: 1px solid var(--gold-border);
+      color: var(--text-white);
+      font-size: 13.5px;
+      font-weight: 500;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      transition: all 220ms var(--ease);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 900px) {
+      .topbar { grid-template-columns: auto 1fr auto; }
+      .scenario-grid, .claims-grid, .recent-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .nav-pills { display: none; }
+      .stage { padding-top: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sanctuary-bg" id="sanctuary-bg" aria-hidden="true">
+    <img src="../public/hero/Astraloom_Hero_WEB_1440P_poster.webp" alt="" />
+    <div class="sanctuary-veil"></div>
+  </div>
+
+  <!-- 极简旗舰产品顶栏 -->
+  <header class="topbar">
+    <a href="#" class="brand" onclick="switchView('home'); return false;">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2.5L14.2 9.8L21.5 12L14.2 14.2L12 21.5L9.8 14.2L2.5 12L9.8 9.8L12 2.5Z" fill="currentColor" />
+        </svg>
+      </span>
+      <span class="brand-word">Astraloom</span>
+    </a>
+
+    <nav class="nav-pills" aria-label="主导航">
+      <button class="nav-pill active" id="nav-home" onclick="switchView('home')">推演台</button>
+      <button class="nav-pill" id="nav-result" onclick="switchView('result')">推演结果示例</button>
+      <button class="nav-pill" onclick="toast('已切换至历史档案视图')">历史档案</button>
+      <button class="nav-pill" onclick="toast('已打开偏好与现实档案')">现实档案</button>
+    </nav>
+
+    <div class="top-right">
+      <button class="cmd-btn" onclick="toast('已唤起全局快速检索 (⌘K)')">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span>搜索</span>
+        <span class="kbd">⌘K</span>
+      </button>
+      <div class="avatar" title="个人账户">A</div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- ==================== VIEW 1: 推演台主界面 ==================== -->
+    <div class="view active" id="view-home">
+      <section class="hero-head">
+        <span class="hero-badge">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" fill="currentColor" />
+          </svg>
+          <span>Astraloom · AI 决策推演沙盘</span>
+        </span>
+        <h1 class="hero-title">把此刻的抉择，放进沙盘先走一遍</h1>
+        <p class="hero-sub">
+          用自然语言写下你正在权衡的决定。系统严格区隔现实事实与条件模拟，为你展开未来 30–90 天的关键转折与行动建议。
+        </p>
+      </section>
+
+      <!-- 核心推演输入舱 -->
+      <section class="composer-wrap" aria-label="发起新推演">
+        <form class="composer" onsubmit="event.preventDefault(); switchView('result'); toast('已载入示例推演结果，可点击结论联动时间线');">
+          <textarea
+            id="composer-input"
+            placeholder="例如：手上拿到一份涨薪 25% 的外部 Offer，但当前团队 Q4 有一次晋升窗口，我该怎么谈、怎么选？"
+          ></textarea>
+          <div class="composer-bar">
+            <div class="composer-left">
+              <div class="seg" role="group" aria-label="推演周期">
+                <button type="button" onclick="setHorizon(this, '30 天')">未来 30 天</button>
+                <button type="button" class="active" onclick="setHorizon(this, '90 天')">未来 90 天</button>
+              </div>
+              <button type="button" class="ghost-chip" onclick="toast('已关联已保存的现实档案（6 项已确认事实）')">
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="M7.2 10.2L9.1 12.1L13 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>关联现实档案</span>
+              </button>
+            </div>
+            <button type="submit" class="btn-primary">
+              <span>开始推演</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <div class="quick-meta">
+        <span>现实事实、条件假设与未知变量将自动分层隔离，绝不编造确定性承诺。</span>
+        <button type="button" onclick="switchView('result')">先看一个完整推演案例 →</button>
+      </div>
+
+      <!-- 高频场景卡片（干净、高可读、点击直接填入） -->
+      <section class="section">
+        <div class="section-head">
+          <h2>从一个常见抉择开始</h2>
+          <span>点击卡片自动填入推演台</span>
+        </div>
+        <div class="scenario-grid">
+          <button type="button" class="scenario-card" onclick="fillPrompt('手上拿到一家新公司的 Offer，涨薪 25%，但目前团队 Q4 可能开放晋升名额。我想比较直接提离职、拿 Offer 谈留任和先稳住观察这三种做法在未来 90 天的走向。')">
+            <div>
+              <div class="card-top">
+                <span class="card-tag">职场选择</span>
+                <span class="card-glyph" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4"/>
+                    <circle cx="10" cy="10" r="2.2" fill="currentColor"/>
+                  </svg>
+                </span>
+              </div>
+              <h3>跳槽 Offer vs 留任等晋升</h3>
+              <p>比较不同谈判节奏下，上级、HR 与团队在未来 30–90 天的可能回应与风险。</p>
+            </div>
+            <span class="card-action">填入此场景 →</span>
+          </button>
+
+          <button type="button" class="scenario-card" onclick="fillPrompt('我负责的跨部门核心项目目前人手和预算都缺口很大，业务方又要求不能延期。我想推演争取资源、主动砍需求范围、以及向上级升级风险三种策略的后续阻力。')">
+            <div>
+              <div class="card-top">
+                <span class="card-tag">合作博弈</span>
+                <span class="card-glyph" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <path d="M3 10H8.5M8.5 10C11 10 12 5.5 16.5 5.5M8.5 10C11 10 12 14.5 16.5 14.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                  </svg>
+                </span>
+              </div>
+              <h3>跨部门项目推进与资源争取</h3>
+              <p>预演关键沟通节点可能带来的支持、消耗或结构阻力，提前留出备选退路。</p>
+            </div>
+            <span class="card-action">填入此场景 →</span>
+          </button>
+
+          <button type="button" class="scenario-card" onclick="fillPrompt('近期因为未来城市定居和工作节奏的分歧，需要和伴侣做一次深入沟通。我想先推演不同表达方式与沟通时机可能带来的情绪反馈与共识空间。')">
+            <div>
+              <div class="card-top">
+                <span class="card-tag">关系抉择</span>
+                <span class="card-glyph" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                    <circle cx="7" cy="10" r="4.5" stroke="currentColor" stroke-width="1.4"/>
+                    <circle cx="13" cy="10" r="4.5" stroke="currentColor" stroke-width="1.4"/>
+                  </svg>
+                </span>
+              </div>
+              <h3>重要沟通前的时机与边界</h3>
+              <p>在真正开口前，先在沙盘里看清不同表达方式可能引发的连锁变化。</p>
+            </div>
+            <span class="card-action">填入此场景 →</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 最近推演 -->
+      <section class="section">
+        <div class="section-head">
+          <h2>最近推演</h2>
+          <button type="button" onclick="toast('共 4 条历史推演记录')">查看全部历史 →</button>
+        </div>
+        <div class="recent-grid">
+          <div class="recent-card">
+            <div class="recent-meta">
+              <span class="ep-pill ep-reality">✦ 已完成</span>
+              <span>2026 年 11 月 24 日 · 90 天</span>
+            </div>
+            <h3>Q4 晋升窗口前，是否用外部 Offer 谈留任？</h3>
+            <p>已推演 3 条策略路径 · 识别 2 个关键转折节点 · 保留 1 项预算未知边界。</p>
+            <div style="display:flex; gap:10px; padding-top:4px;">
+              <button class="btn-secondary" onclick="switchView('result')">打开推演结果 →</button>
+            </div>
+          </div>
+
+          <div class="recent-card">
+            <div class="recent-meta">
+              <span class="ep-pill ep-simulation">△ 长期视角</span>
+              <span>1 / 3 / 5 年结构对照</span>
+            </div>
+            <h3>一线城市继续深耕 vs 转型独立咨询顾问</h3>
+            <p>比较现金流安全垫、职业复利与生活节奏在不同时间窗口下的余量变化。</p>
+            <div style="display:flex; gap:10px; padding-top:4px;">
+              <button class="btn-secondary" onclick="switchView('result')">查看对比报告 →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 2: 推演结果视图 ==================== -->
+    <div class="view" id="view-result">
+      <div class="result-header">
+        <div>
+          <button type="button" onclick="switchView('home')" style="font-size:13px; color:var(--gold); font-weight:500;">
+            ← 返回推演台
+          </button>
+          <h1>Q4 晋升窗口前，是否用外部 Offer 谈留任？</h1>
+          <div class="result-stats">
+            <span class="ep-pill ep-simulation">△ 3 条条件结论</span>
+            <span class="ep-pill ep-reality">✦ 4 项现实事实</span>
+            <span class="ep-pill ep-hypothesis">◈ 2 项显式假设</span>
+            <span class="ep-pill ep-unknown">◌ 1 项保留未知</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-secondary" onclick="toast('已导出 Markdown 决策简报')">导出简报</button>
+          <button class="btn-primary" onclick="switchView('home')">新建推演</button>
+        </div>
+      </div>
+
+      <!-- 把原本臃肿在全局侧栏的模块，优雅地收进单次推演内部子标签 -->
+      <div class="subtabs" role="tablist">
+        <button class="subtab active" role="tab">核心结论与时间线</button>
+        <button class="subtab" role="tab" onclick="toast('切换到平行分支对比视图')">平行分支对比（3）</button>
+        <button class="subtab" role="tab" onclick="toast('切换到只读人物关系星图')">人物与关系（4）</button>
+        <button class="subtab" role="tab" onclick="toast('切换到现实依据与未知边界账本')">现实依据与假设</button>
+        <button class="subtab" role="tab" onclick="toast('切换到现实回访记录')">现实回访追踪</button>
+      </div>
+
+      <!-- 条件结论卡（点击联动下方时间线） -->
+      <section class="claims-grid" aria-label="核心条件结论">
+        <button type="button" class="claim-card selected" data-tick="1" onclick="selectClaim(this, 1)">
+          <div style="display:grid; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="ep-pill ep-simulation">△ 结论 01</span>
+              <span style="font-size:12px; color:var(--gold);">点击联动时间线</span>
+            </div>
+            <h3>先要书面时间表，比直接亮 Offer 留出更大回旋余地</h3>
+            <p>在部门 Q4 预算未明朗前直接用外部 Offer 施压，容易触发管理层防御心态，导致信任折损。</p>
+          </div>
+          <span style="font-size:13px; color:var(--gold-bright); font-weight:500;">对应周期 1 · 查看依据 →</span>
+        </button>
+
+        <button type="button" class="claim-card" data-tick="2" onclick="selectClaim(this, 2)">
+          <div style="display:grid; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="ep-pill ep-simulation">△ 结论 02</span>
+            </div>
+            <h3>第 45 天前后是决定“留任还是转职”的关键分水岭</h3>
+            <p>若校准会前仍无法获得书面节点承诺，继续等待的机会成本将迅速超过外部 Offer 的有效期。</p>
+          </div>
+          <span style="font-size:13px; color:var(--text-secondary); font-weight:500;">对应周期 2 · 查看依据 →</span>
+        </button>
+
+        <button type="button" class="claim-card" data-tick="3" onclick="selectClaim(this, 3)">
+          <div style="display:grid; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="ep-pill ep-unknown">◌ 边界提示</span>
+            </div>
+            <h3>Q4 部门晋升名额上限尚未公开，已保留为未知</h3>
+            <p>系统未对名额数量做概率猜测；建议在第 14 天 1v1 沟通中优先核实该现实前提。</p>
+          </div>
+          <span style="font-size:13px; color:var(--text-secondary); font-weight:500;">对应周期 3 · 查看依据 →</span>
+        </button>
+      </section>
+
+      <!-- 清晰锐利的演变时间线 -->
+      <section class="timeline-box">
+        <div class="section-head" style="margin-bottom:0;">
+          <h2>演变时间线 · 主路径（未来 90 天）</h2>
+          <span>模拟事件仅用于理清思路，不代表现实必然结果</span>
+        </div>
+        <ol class="timeline-list">
+          <li class="tick-item highlighted" id="tick-1">
+            <div class="tick-head">
+              <strong>周期 1 · 提出阶段性成果复盘与晋升标准对齐</strong>
+              <span>T + 14 天</span>
+            </div>
+            <p>不以离职施压，而是基于 Q3 已确认的跨团队交付成果，向直属上级确认 Q4 晋升评审的具体标准与时间表。</p>
+          </li>
+          <li class="tick-item" id="tick-2">
+            <div class="tick-head">
+              <strong>周期 2 · 观察管理层是否给出实质资源倾斜或书面节点</strong>
+              <span>T + 45 天</span>
+            </div>
+            <p>若仅得到口头安抚而无明确评审排期，则启动外部 Offer 终面谈判，锁定薪酬与职级底线。</p>
+          </li>
+          <li class="tick-item" id="tick-3">
+            <div class="tick-head">
+              <strong>周期 3 · 依据已核实的现实信号做出最终决策</strong>
+              <span>T + 75 天</span>
+            </div>
+            <p>结合实际落地的预算名额与应急储蓄安全垫（120,000 CNY），在信息充分的前提下平稳交接或落地晋升。</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      document.getElementById('nav-home').classList.toggle('active', name === 'home');
+      document.getElementById('nav-result').classList.toggle('active', name === 'result');
+      document.getElementById('sanctuary-bg').classList.toggle('dimmed', name === 'result');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setHorizon(btn, label) {
+      btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      toast('已切换推演周期：未来 ' + label);
+    }
+
+    function fillPrompt(text) {
+      const input = document.getElementById('composer-input');
+      input.value = text;
+      input.focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast('已填入场景，可直接点击「开始推演」');
+    }
+
+    function selectClaim(card, tickNum) {
+      document.querySelectorAll('.claim-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      document.querySelectorAll('.tick-item').forEach(t => t.classList.remove('highlighted'));
+      const target = document.getElementById('tick-' + tickNum);
+      if (target) {
+        target.classList.add('highlighted');
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    let timer;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+  </script>
+</body>
+</html>

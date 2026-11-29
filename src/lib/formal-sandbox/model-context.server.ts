@@ -41,7 +41,7 @@ export async function readFormalDigitalLifeContext(caller: SupabaseClient, owner
     if (seedResult.error || agentResult.error || edgeResult.error || profileResult.error) return failure("persistence_failed");
     const seed = seedSchema.safeParse(seedResult.data);
     const agents = z.array(agentSchema).min(1).safeParse(agentResult.data);
-    const edges = z.array(edgeSchema).min(1).safeParse(edgeResult.data);
+    const edges = z.array(edgeSchema).safeParse(edgeResult.data);
     if (!seed.success || seed.data.id !== graph.data.seed_context_id || seed.data.user_id !== ownerId || !agents.success || !edges.success || agents.data.some(agent => agent.user_id !== ownerId || agent.seed_context_id !== seed.data.id || agent.snapshot_id !== graph.data.agent_snapshot_id) || edges.data.some(edge => edge.user_id !== ownerId || edge.graph_snapshot_id !== graph.data.id || edge.agent_snapshot_id !== graph.data.agent_snapshot_id)) return failure("incomplete_object_chain");
     let profile = createEmptyRealityProfileDraft();
     let profileId: string | null = null;

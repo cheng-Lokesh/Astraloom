@@ -22,10 +22,10 @@ V2 Core 已完成并验收的是：以真实世界证据/假设边界、动态 A
 
 ## 阅读顺序
 
-1. [产品化契约](productization-contract.md)：产品边界、不可破坏原则和版本门槛。
+1. [产品化契约](../../../PRODUCT.md)：产品边界、不可破坏原则和版本门槛。
 2. [V2 Core 能力映射](v2-core-capability-map.md)：每项能力的状态与代码/测试证据。
 3. [MVP 差距登记册](mvp-gap-register.md)：稳定 Gap ID、严重度和验收标准。
-4. [产品化路线图](productization-roadmap.md)：8 个阶段及下一任务的精确范围。
+4. [产品化路线图](../../../PRODUCT.md)：8 个阶段及下一任务的精确范围。
 5. [决策登记册](decision-register.md)：仅含真实冲突与未决边界。
 
 ## 白皮书 31 章索引（已读取正文）

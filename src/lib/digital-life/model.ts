@@ -56,7 +56,7 @@ export const digitalLifeProfileSnapshotSchema = z.object({
 const sourceSchema = z.object({
   ownerId: z.string().uuid(), seedContextId: z.string().uuid(), graphSnapshotId: z.string().uuid(), agentSnapshotId: z.string().uuid(),
   horizonDays: z.union([z.literal(30), z.literal(90)]), realityProfileSnapshot: digitalLifeProfileSnapshotSchema,
-  agents: z.array(digitalLifeAgentInputSchema).min(1).max(50), edges: z.array(digitalLifeEdgeInputSchema).min(1).max(200),
+  agents: z.array(digitalLifeAgentInputSchema).min(1).max(50), edges: z.array(digitalLifeEdgeInputSchema).max(200),
 }).passthrough();
 
 const backgroundItemSchema = realityProfileFieldSchema.safeExtend({ sourceKey: z.string().min(1).max(100), dimension: z.string().min(1).max(100), label: digitalLifeSafeText, usage: z.literal("background_only") });
@@ -65,7 +65,7 @@ export const digitalLifeModelSchema = z.object({
   ownerId: z.string().uuid(), seedContextId: z.string().uuid(), graphSnapshotId: z.string().uuid(), agentSnapshotId: z.string().uuid(), profileRevision: z.number().int().nonnegative(),
   background: z.array(backgroundItemSchema).min(14).max(91),
   agents: z.array(z.object({ key: personKey, sourceAgentId: z.string().uuid(), label: digitalLifeSafeText, role: sourceRole, evidenceSummary: digitalLifeSafeText, strategyStatus: z.enum(["explicit", "not_defined", "not_applicable"]) }).strict()).min(1).max(50),
-  relationships: z.array(z.object({ key: z.string().regex(/^relation-[1-9]\d*$/), sourceEdgeId: z.string().uuid(), fromPersonKey: personKey, toPersonKey: personKey, label: digitalLifeSafeText, evidenceSummary: digitalLifeSafeText }).strict()).min(1).max(200),
+  relationships: z.array(z.object({ key: z.string().regex(/^relation-[1-9]\d*$/), sourceEdgeId: z.string().uuid(), fromPersonKey: personKey, toPersonKey: personKey, label: digitalLifeSafeText, evidenceSummary: digitalLifeSafeText }).strict()).max(200),
   rules: digitalLifeRulesSchema,
   limitations: z.array(digitalLifeSafeText).min(1).max(8),
 }).strict().superRefine((model, ctx) => {
@@ -98,6 +98,7 @@ export function buildDigitalLifeModel(rawSource: unknown, rawRules?: unknown): {
   if (roles.filter(role => role === "user_core").length !== 1 || roles.filter(role => role === "user_variant").length > 2) return fail();
   if (source.agents.some((agent, index) => agent.actorType !== (roles[index] === "user_core" || roles[index] === "user_variant" ? "self" : roles[index] === "group" ? "organization" : "third_party"))) return fail();
   const unique = (values: string[]) => new Set(values).size === values.length;
+  if (!source.edges.length && (source.agents.length !== 1 || roles[0] !== "user_core")) return fail();
   if (!unique(source.agents.map(agent => agent.id)) || !unique(source.edges.map(edge => edge.id))) return fail();
   const personById = new Map(source.agents.map((agent, index) => [agent.id, ordinalPerson(index)]));
   if (source.edges.some(edge => !personById.has(edge.fromAgentId) || !personById.has(edge.toAgentId) || edge.fromAgentId === edge.toAgentId)) return fail();

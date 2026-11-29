@@ -1,4 +1,5 @@
 const defaultNextPath = "/app/new/intake";
+const routeBase = "https://astraloom.local";
 
 export function getCanonicalAuthCallbackUrl(appUrl: string, next = defaultNextPath) {
   const callbackUrl = new URL("/auth/callback", appUrl);
@@ -11,5 +12,11 @@ export function getSafeNextPath(next: string | null | undefined) {
     return defaultNextPath;
   }
 
-  return next;
+  try {
+    const destination = new URL(next, routeBase);
+    if (destination.origin === routeBase && !destination.pathname.startsWith("//")) return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return defaultNextPath;
+  }
+  return defaultNextPath;
 }

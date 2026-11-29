@@ -43,6 +43,7 @@ export async function callDeepSeekChatCompletions({
   try {
     const response = await fetch(config.baseUrl, {
       method: "POST",
+      signal: AbortSignal.timeout(30_000),
       headers: {
         authorization: `Bearer ${config.apiKey}`,
         "content-type": "application/json",

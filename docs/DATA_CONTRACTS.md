@@ -2,6 +2,14 @@
 
 This file defines the minimum data ledger for the Astraloom MVP. Any schema change must update this file.
 
+### Scenario identity and participants
+
+The default natural intake binds each `natural_simulation_runs` snapshot to its owner and submitted seed. It stores the reality, question, random seed, symbolic constraints, three sampled histories and their causal references. Introduced people and generated leads stay in their own path. `natural_run_observations` records actual events reported later by the user, separately by owner, run, path and event. The owner can carry an observation into a new run, preserving the original snapshot. Both tables enforce owner-scoped reads and cascade on parent deletion.
+
+New crossroad seeds use `open_situation`. Historical `career_decision` seeds keep their identity and original receipts. A confirmed participant with an unspecified relationship uses `participant`. Its legacy numeric slots are zero sentinels for unmodelled weights and are displayed as unknown. A solo run can freeze one core self and zero edges. User-labelled alternate selves represent choices for the same person. They are separate from the people count.
+
+Reviewed resources are stored in the seed's reality profile with their labels, units, quantities and sources. Every path starts with the same initial balances. A simulated expenditure belongs to that path and the chosen resource. Relationships and responses remain conditional.
+
 ## Core Evidence Chain
 
 All important generated output must be traceable through this chain:
@@ -12,6 +20,10 @@ Manual Reality Intake V1 adds a local MVP grounding draft before Grounded
 Social Simulation:
 
 `seed_contexts -> reality_intake_drafts -> grounded_social_simulations`
+
+### 条件比较记录
+
+`what_if_experiments` 以 `(user_id, id)` 唯一标识一次比较，其中 `id` 是请求编号。组合外键将记录绑定到同一账号的已保存推演。服务端验证两侧运行后写入变量键和可见摘要。账号只能读取自己的记录。删除账号或源推演时，对应比较随之清除。比较不会写入预测回访、校准或普通推演历史。
 
 ### Account Reality Profile (current formal chain)
 
@@ -1830,6 +1842,68 @@ alter tables, RLS, grants, or the append RPC. Source-structure checks are not
 PostgreSQL compilation or migration execution; this migration has not been
 executed against the local database.
 
+## Track A formal Run watchpoint review projection candidate (2026-10-20)
+
+`formal-run-watchpoints-v1` is an optional, safe projection returned with the
+existing owner-scoped `GET /api/sandbox/runs/[runId]/outcomes` response. It is
+derived from the completed Run's immutable bundle, its durable main-path
+Forecast Lock and frozen `formal-reality-criteria-v2`, plus the existing saved
+Outcome observations. It adds no table, migration, Run-bundle key, raw trace,
+writer, API request field, or Core behavior. Outcome POST/hash/RPC/table/source
+versions and the frozen criteria builder remain unchanged.
+
+Projection runs only after the service has loaded the authenticated owner's
+completed formal Run, compared the stored lock history and criteria with the
+bundle, and revalidated the durable lock. It accepts only the main path and
+v2 frozen targets. A target's exact representative trajectory id and seed,
+frozen Event ids and rule keys, ordinal step keys, Claim references, and ordered
+review-group/condition sequence must agree. It does not associate by labels,
+nearest steps, timestamps alone, another sample, or another path. Supported
+watchpoint kinds are a self resource action, an information request, and a
+visible relationship response; unsupported action/guard coverage is disclosed
+in `coverageLimitations`.
+
+The strict DTO contains `version`, `status`, `items`, per-observation `reviews`,
+and `coverageLimitations`. `items` is capped at 192 and each observation's
+review list at 384 entries. Status is `available`, `not_recorded`, or
+`unsupported`. Missing historical lock or criteria stays `not_recorded`; a
+frozen v1 criterion is `unsupported`. A present malformed or inconsistent
+bundle, criteria, step, rule, or evidence binding fails closed instead of
+rebuilding or backfilling history.
+
+Each review uses one complete saved observation receipt. A null or unfilled
+condition remains unknown; values are not stitched across receipts. Actual
+times must fit that receipt's observation window and recording time. Visible
+response review additionally requires the exact request and visible-source and
+scope confirmations, with the request observed before the response. Resource
+guard review requires the recorded pre-action balance and action to share the
+required actual time. Outcomes are `unknown`, `consistent`, or `needs_review`
+with typed reasons. A differing local condition never scores the full Core
+cluster or establishes a probability, calibrated accuracy, causal effect, or
+learning signal.
+
+`affectedStepKeys` can contain only recorded successor steps in the same
+sampled simulation whose Event predecessor chain descends from that watchpoint.
+They are simulated steps, not claims about later real-world events. Historical
+v1 previews (including the earlier 611-era preview) are not current watchpoint
+UI or authenticated-account QA evidence. See the [watchpoint TDD record](testing/watchpoint-review.tdd.md)
+for bounded source/UI checks and outstanding gates.
+
+#### 2026-11-15 public DTO reference-validation follow-up
+
+Before publishing or consuming a typed `FormalOutcomeProjection`, validate
+references across its `targets`, saved `history`, `watchpoints.items`, and
+`watchpoints.reviews`. Each watchpoint must resolve to exactly one target;
+its review group and condition references must belong to that same target. Each
+review must resolve to exactly one saved receipt, and its watchpoint and
+condition references must match that receipt's target. An affected step must
+be a recorded successor in the referenced sample. Duplicate, dangling, or
+cross-target references, including a shape-valid `targetKey` that has no
+matching target, reject the entire typed projection before observation-write
+controls can be enabled. This adds no persisted database schema, migration,
+table, or writer change; the public runtime DTO validator is deliberately
+stricter.
+
 ## Track B B3 multi-domain life-climate candidate (2026-10-20)
 
 `life-climate-b3-v1` is a separate Stage 6 functional candidate for a
@@ -1933,3 +2007,15 @@ trigger behavior, and transactional replay are not database acceptance
 evidence. Docker Engine was unavailable for the local database gate. See the
 [B3 TDD record](testing/life-climate-b3.tdd.md) for bounded test/preview
 evidence and remaining gates.
+
+### C 端补充证据（2026-11-25）
+
+`workspace_evidence` 以 `(user_id,id)` 标识证据，以 `(run_id,user_id)` 绑定已完成的正式推演。材料只由所属账户读取和记录。正文保持原样，核实状态与整数修订版本单独更新。带入新推演时，用户选择并复核本人已核实的材料。旧运行的冻结资料、事件和结论不由补充证据更新。
+
+正式处境的 `participant_hints` 保存用户在人物栏明确列出的称呼，旧记录默认为空数组。每个不同称呼在本次处境中有独立的人物 ID，可以分别确认。确认页手动补充的人物只在用户提交所选名单时写入账户。
+
+## 账户材料与双轨历史（2026-11-29）
+
+`account_reality_basis` 通过处境与所有者的组合外键绑定来源，一份处境只接受首次写入的快照。本人陈述、个人判断、未知、可对照原文的 AI 提取和公开来源分别标记。结果只使用本轮接受之前已冻结的材料。近期路径假设和现实回访分别存储，新运行记录它采用的校正并保留原运行。
+
+独立长期入口在一个数据库事务中写入长期处境、同意记录及起始档案。永久删除通过认证用户删除触发器清理本人在应用数据库中的关联记录，日常操作继续受行访问和历史不可改写规则约束。
