@@ -52,6 +52,18 @@ const dateFormat = new Intl.DateTimeFormat("zh-CN", {
   dateStyle: "medium",
 });
 
+const worldFields = [
+  ["resources", "资源"], ["constraints", "时间与其他限制"], ["goals", "目标"],
+  ["values", "价值观"], ["lifeThemes", "人生主题"], ["pressures", "压力"], ["externalVariables", "外部变量"],
+] as const;
+const classify = { fact: "事实", assumption: "假设", unknown: "未知" };
+
+function formatRealityTime(value: string) {
+  const parts = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value;
+  return `${part("year")}年${part("month")}月${part("day")}日 ${part("hour")}:${part("minute")}（北京时间，UTC+8）`;
+}
+
 export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) {
   const { pinnedRuns, togglePin } = useProductWorkspace();
   const memberNames = new Map(overview.people.items.map((item) => [item.key, item.label]));
@@ -239,16 +251,21 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
       <details data-dashboard-details className="border border-[var(--astral-hair)] p-5 text-sm">
         <summary className="cursor-pointer py-2">查看完整资料与依据</summary>
         <div className="mt-3 space-y-4">
-          {overview.resources.state === "saved_profile" && <section><h3>当前资源</h3>
-            {overview.resources.items.map((item, i) => <div key={i} className="mt-2">
-              <p>{item.label}{"kind" in item && ` · ${item.available} ${item.unit}`}</p>
-              {"kind" in item && <p>范围 {item.minimum}–{item.maximum} {item.unit}{item.usePerTick !== null && ` · 每次行动变化 ${item.usePerTick} ${item.unit}`}</p>}
-              <p>{item.evidenceSummary}</p>
+          <h3>现实资料与依据</h3>
+          {worldFields.map(([key, label]) => <section key={key}>
+            <h4>{label}</h4>
+            {overview.world[key].map((item, index) => <div key={index} className="mt-2">
+              <p>{item.label}{"kind" in item && item.kind === "structured_resource" && ` · ${item.available} ${item.unit}`}</p>
+              {"kind" in item && item.kind === "structured_resource" && <p>范围 {item.minimum}–{item.maximum} {item.unit}{item.usePerTick !== null && ` · 每周期使用：${item.usePerTick}`}</p>}
+              {"kind" in item && item.kind === "structured_constraint" && <p>关联资源：{item.resourceLabel} · <time dateTime={item.deadline}>{formatRealityTime(item.deadline)}</time></p>}
+              <p>分类：{classify[item.classification]} · {item.evidenceSummary}</p>
             </div>)}
-          </section>}
-          {overview.constraints.state === "saved_profile" && <section><h3>当前限制</h3>
-            {overview.constraints.items.map((item, i) => <p key={i}>{item.label}{"kind" in item && ` · ${item.resourceLabel} · ${item.deadline}`} · {item.evidenceSummary}</p>)}
-          </section>}
+          </section>)}
+          <section>
+            <h4>当前状态与模拟变化</h4>
+            {overview.world.changeNodes.map((node, i) => <p key={i}>{node.label} · {node.evidenceSummary}</p>)}
+            {overview.reality.unknowns.length > 0 && <p>尚未建模：{overview.reality.unknowns.map(item => item.label).join("、")}。这些部分尚无已确认资料或模拟事件支持。</p>}
+          </section>
           {overview.feedback.exists && <p>已有反馈记录</p>}
           <DashboardCurrentModelSummary />
           <DashboardSymbolicSummary />
@@ -514,7 +531,7 @@ function AstralDimensionDial({
         height="164"
         viewBox="0 0 160 160"
         role="img"
-        aria-label={`14 维现实星盘：已建模 ${modeledCount} 项，保留未知 ${total - modeledCount} 项`}
+        aria-label={`数字生命模型维度 · 14 维现实星盘：已建模 ${modeledCount} 项，保留未知 ${total - modeledCount} 项`}
       >
         <circle
           cx={cx}

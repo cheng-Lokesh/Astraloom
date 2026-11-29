@@ -297,7 +297,7 @@ export function FormalIntakeClient({
               允许用 DeepSeek 整理本次处境，并将需要核实的问题交给外部检索。
             </label>
             <label className="flex min-h-11 items-start gap-3 py-2 text-sm text-[var(--astral-silver)]">
-              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-[var(--astral-gold)]" checked={consent} required onChange={event => setConsent(event.target.checked)} />
+              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-[var(--astral-gold)] focus-visible:outline focus-visible:outline-2" checked={consent} required onChange={event => setConsent(event.target.checked)} />
               我同意将这次输入保存到我的账户，用于本次推演。
             </label>
           </fieldset>

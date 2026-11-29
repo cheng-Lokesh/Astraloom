@@ -78,6 +78,7 @@ export default function ScenePage() {
           >
             直接自由输入问题 →
           </ButtonLink>
+          <ButtonLink href="/app/new/life-climate" variant="horizon">观察长期人生气候</ButtonLink>
           <ButtonLink href="/app/new/intake?reality=continue" variant="horizon">{locale === "en" ? "Use my saved reality profile" : "沿用我的现实资料"}</ButtonLink>
           <Link
             href="/app/archive"

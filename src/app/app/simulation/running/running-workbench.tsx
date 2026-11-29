@@ -29,25 +29,18 @@ type RunningStatus = {
 };
 
 export function projectRunningPhase(phase: Phase) {
-  if (phase === "loading") {
-    return { statusLabel: "正在连接推演引擎", title: "正在加载推演进度…" };
-  }
-  if (phase === "draft" || phase === "queued") {
-    return { statusLabel: "准备就绪", title: "正在为你启动推演…" };
-  }
-  if (phase === "running") {
-    return { statusLabel: "推演进行中", title: "正在推演未来可能走向与转折点…" };
-  }
-  if (phase === "completed") {
-    return { statusLabel: "推演完成", title: "推演完成，正在打开结果…" };
-  }
-  if (phase === "blocked") {
-    return { statusLabel: "暂无法推演", title: "当前内容触发了安全边界" };
-  }
-  if (phase === "failed") {
-    return { statusLabel: "推演中断", title: "这次推演未能顺利完成" };
-  }
-  return { statusLabel: "暂时无法获取状态", title: "暂时无法读取推演进度" };
+  const labels = {
+    loading: ["正在读取服务器状态", "正在读取服务器状态"],
+    draft: ["尚未开始运行", "推演草稿已保存"],
+    queued: ["等待运行", "推演已排队"],
+    running: ["沙盘运行中", "正在梳理可能路径。"],
+    completed: ["结果已生成", "结果已生成"],
+    blocked: ["服务端已阻断", "本次运行已被阻断"],
+    failed: ["服务端运行失败", "这次推演未能顺利完成"],
+    error: ["状态暂不可用", "暂时无法读取本次沙盘状态。"],
+  } as const;
+  const [statusLabel, title] = labels[phase];
+  return { statusLabel, title };
 }
 
 function runningStatusMessage(phase: Phase) {
@@ -153,7 +146,7 @@ function NoActiveRun() {
         推演进度
       </p>
       <h1 className="mt-3 text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
-        当前没有正在进行的推演
+        选择要查看的推演
       </h1>
       <p className="mt-3 text-sm leading-7 text-[var(--text-secondary)]">
         你可以发起一次新的推演，或在历史记录中查看过往结果。
@@ -185,13 +178,14 @@ function RunningSurface({
   retry?: () => void;
   refreshing?: boolean;
 }) {
-  const { title } = projectRunningPhase(phase);
+  const { title, statusLabel } = projectRunningPhase(phase);
   const failed = phase === "blocked" || phase === "failed";
 
   return (
     <main id="main-content">
       <CosmicSimulationStage progress={{ title, message, actions: (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className="text-sm">{statusLabel}</p>
           {retry && phase !== "completed" && (
             <Button variant="horizon" onClick={retry} loading={refreshing} loadingLabel="刷新中…">刷新进度</Button>
           )}
