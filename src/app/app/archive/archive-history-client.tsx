@@ -108,6 +108,12 @@ function HistoryComparisonColumn({
       <p className="mt-1 text-xs text-[var(--text-muted)]">
         {historyTimeLabel(run, timeUnavailableLabel)}
       </p>
+      <div className="mt-3 text-sm text-[var(--text-secondary)]">
+        {projection.realityProfile.status === "frozen" ? <>
+          <p>资料版本 {projection.realityProfile.revision}</p>
+          {projection.realityProfile.unknowns.map((item) => <p key={item.key}>明确未知 · {comparisonText(item.label)}</p>)}
+        </> : <p>这份历史未记录现实资料快照。</p>}
+      </div>
       <Button
         onClick={() => window.location.assign(`/app/simulation/result?run_id=${encodeURIComponent(run.id)}`)}
         variant="secondary"
@@ -166,6 +172,7 @@ export function HistoryComparisonPanel({
       <h2 id={titleId} className="text-xl font-semibold text-[var(--text-primary)]">
         两次推演对比
       </h2>
+      <p className="mt-2 text-sm">两次推演的初始处境或关系网络可能不同。</p>
       <HistoryComparisonDetails left={columns[0].projection} right={columns[1].projection} />
       <div className="mt-5 grid min-w-0 gap-4 lg:grid-cols-2">
         {columns.map((column, index) => (

@@ -114,7 +114,8 @@ export function TargetedFeedbackPanel({
 }) {
   return (
     <SurfaceCard className="mt-4 p-4">
-      <h3 className="text-sm font-normal text-[var(--astral-platinum)]">评价这条内容</h3>
+      <h3 className="text-sm font-normal text-[var(--astral-platinum)]">{{ claim: "评价这条结论", agent: "评价这位人物", relation_edge: "评价这段关系" }[targetType]}</h3>
+      <p className="text-xs">反馈供后续推演参考，不会更改本次结果。</p>
       <p className="mt-1.5 text-xs text-[var(--astral-silver)]">{targetLabel}</p>
       <fieldset className="mt-3">
         <legend className="text-xs text-[var(--astral-ash)]">选择最接近的评价</legend>
@@ -145,6 +146,7 @@ export function TargetedFeedbackPanel({
         value={state.comment}
         onChange={(event) => onCommentChange(event.target.value)}
         maxLength={2000}
+        aria-label="补充说明（选填）"
         placeholder="补充说明（选填）"
         className="mf-input mt-3 min-h-20 w-full p-3 text-sm"
       />
@@ -357,7 +359,7 @@ export function ResourceChangeCard({ changes }: { changes: FormalSandboxResultPr
 }
 
 export function DigitalLifeModelCard({ model }: { model?: FormalSandboxResultProjection["digitalLifeModel"] }) {
-  if (!model || model.status === "not_recorded") return null;
+  if (!model || model.status === "not_recorded") return <p className="mt-5 text-sm">本次运行未记录数字生命规则。</p>;
   const labels = new Map(model.agents.map((agent) => [agent.key, agent.label]));
   return (
     <SurfaceCard className="mt-6 min-w-0 p-5">
@@ -367,6 +369,12 @@ export function DigitalLifeModelCard({ model }: { model?: FormalSandboxResultPro
       >
         参与角色与模拟行动
       </h3>
+      <ul className="mt-3 space-y-2 text-sm">
+        {model.background.map((item) => <li key={item.key}>
+          {{ fact: "事实", assumption: "假设", unknown: "未知" }[item.classification]} · {item.label}
+          {item.classification !== "unknown" && ` · ${item.value}`} · {item.evidenceSummary}
+        </li>)}
+      </ul>
       <div className="mt-3 space-y-2 text-sm text-[var(--astral-silver)]">
         {model.agents.map((agent) => (
           <p key={agent.key}>{agent.label}</p>
@@ -377,10 +385,14 @@ export function DigitalLifeModelCard({ model }: { model?: FormalSandboxResultPro
           {model.rules.map((rule, index) => (
             <p key={rule.key} className="mt-2 text-[var(--astral-silver)]">
               行动 {index + 1} · {labels.get(rule.actorKey) ?? "角色"} · {actionLabel(rule.actionType)}
+              <br />{rule.when.kind === "at_tick" ? `第 ${rule.when.tickIndex + 1} 模拟周期` :
+                `行动 ${model.rules.findIndex((other) => rule.when.kind === "after_rule" && other.key === rule.when.ruleKey) + 1} 完成后`}
+              {" · "}{rule.evidenceSummary}
             </p>
           ))}
         </div>
       ) : null}
+      <ButtonLink href="/app/reality-profile" variant="horizon">修正下次推演使用的资料</ButtonLink>
     </SurfaceCard>
   );
 }
@@ -402,7 +414,7 @@ function RelationshipChangeLedger({ projection }: { projection: FormalSandboxRes
 }
 
 export function StrategyPathsCard({ paths = [] }: { paths?: FormalSandboxResultProjection["strategyPaths"] }) {
-  if (!paths.length) return null;
+  if (!paths.length) return <p className="mt-5 text-sm">本次未设置独立策略，可查看主模拟的采样路径。</p>;
   return (
     <section className="mt-6 space-y-4">
       <div>
@@ -445,6 +457,7 @@ export function StrategyPathsCard({ paths = [] }: { paths?: FormalSandboxResultP
               ))}
             </div>
           </div>
+          <ResourceChangeCard changes={path.projection.resourceChanges} />
           <RelationshipChangeLedger projection={path.projection} />
         </SurfaceCard>
       ))}
@@ -603,17 +616,11 @@ export function EvidenceWorkbenchView({
           <div className="grid gap-4 md:grid-cols-3">
             {projection.claims.slice(0, 6).map((item, index) => {
               const isSelected = selectedClaimKey === item.key;
+              const target: FeedbackTarget = { targetType: "claim", targetKey: item.key, targetLabel: item.statement };
               return (
                 <article
                   key={item.key}
-                  tabIndex={0}
                   data-selected={isSelected}
-                  onClick={() => onChooseClaim(item.key)}
-                  onKeyDown={(event) => {
-                    if (event.target === event.currentTarget && activateClaimFromKeyboard(event.key, item.key, onChooseClaim)) {
-                      event.preventDefault();
-                    }
-                  }}
                   className="flex min-w-0 cursor-pointer flex-col justify-between gap-4 border p-5 transition motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--astral-gold)]"
                   style={{
                     clipPath: "var(--astral-chamfer-sm)",
@@ -634,7 +641,9 @@ export function EvidenceWorkbenchView({
                       className="text-base font-normal leading-snug text-[var(--astral-platinum)]"
                       style={{ fontFamily: "var(--font-display)" }}
                     >
-                      {item.statement}
+                      <button type="button" aria-pressed={isSelected} className="text-left" onClick={() => onChooseClaim(item.key)}>
+                        {item.statement}
+                      </button>
                     </h3>
                     <p className="text-xs leading-6 text-[var(--astral-silver)]">
                       {item.uncertainty}
@@ -651,6 +660,12 @@ export function EvidenceWorkbenchView({
                   >
                     展开结论依据
                   </Button>
+                  <div>
+                    <button type="button" aria-expanded={feedbackIsOpen(target)} onClick={() => toggleTargetFeedback(target)} className="min-h-11 text-sm text-[var(--astral-gold)]">
+                      {feedbackIsOpen(target) ? "收起评价" : "反馈这条结论"}
+                    </button>
+                    {renderTargetFeedback(target)}
+                  </div>
                 </article>
               );
             })}
@@ -753,6 +768,16 @@ export function EvidenceWorkbenchView({
                     {renderTargetFeedback(target)}
                   </div>
                 );
+              })}
+              {projection.relationships.map((edge) => {
+                const target: FeedbackTarget = { targetType: "relation_edge", targetKey: edge.key, targetLabel: edge.label };
+                return <div key={edge.key} className="mt-3">
+                  <p>{edge.label}</p>
+                  <button type="button" aria-expanded={feedbackIsOpen(target)} className="min-h-11 text-sm text-[var(--astral-gold)]" onClick={() => toggleTargetFeedback(target)}>
+                    {feedbackIsOpen(target) ? "收起评价" : "评价这段关系"}
+                  </button>
+                  {renderTargetFeedback(target)}
+                </div>;
               })}
             </div>
             <div>
@@ -964,7 +989,7 @@ export function ResultWorkbench({
         runId={runId}
         watchpoints={watchpointState?.runId === runId ? watchpointState.points : undefined}
       />
-      <details className="mx-auto mb-10 max-w-5xl border border-[var(--astral-hair)] bg-[var(--astral-glass-1)] p-5">
+      <details open className="mx-auto mb-10 max-w-5xl border border-[var(--astral-hair)] bg-[var(--astral-glass-1)] p-5">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm text-[var(--astral-silver)] hover:text-[var(--astral-platinum)]">
           <span>记录现实后续进展（回访观察）</span>
           <span aria-hidden="true" className="font-mono text-[11px] tracking-[0.14em] text-[var(--astral-ash)]">

@@ -1,5 +1,7 @@
 # Context Recovery Protocol
 
+> 历史工程记录。开始当前项目工作时，先读[产品总纲](../PRODUCT.md)；本文中的阶段、路径和任务指针仅供追溯。
+
 Use this when the conversation window is full or after a compacted session.
 
 ## Minimal Read Set

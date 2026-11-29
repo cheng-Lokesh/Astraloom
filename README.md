@@ -22,7 +22,7 @@ npm run dev
 | src/components | 正式沙盘、长期轨和共享界面 |
 | src/lib | 现实输入、推演引擎、结果投影、授权及持久化 |
 | supabase/migrations、supabase/tests | 数据库版本与回归检查 |
-| docs | 接口、数据和验收约定 |
+| [docs](docs/README.md) | 接口、数据、验收和历史记录的导航 |
 
 ## 提交前检查
 

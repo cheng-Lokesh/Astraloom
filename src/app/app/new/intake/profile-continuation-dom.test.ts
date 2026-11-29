@@ -1,6 +1,6 @@
 import { testBrowserExecutable } from "@/test/browser-runtime";
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
@@ -13,8 +13,8 @@ type Browser = { newPage(options: unknown): Promise<Page>; close(): Promise<void
 declare global { interface Window { profileContinuation: { requests: string[]; operations: Array<{ url: string; method: string }>; failure: string; sourceRevision: number; prepareFailure: string; locale: string; open(mode: string): void } } }
 
 const fixture = `
-import React from 'react';import {createRoot} from 'react-dom/client';
-import {FormalIntakeClient} from '@/app/app/new/intake/formal-intake-client';
+import '@/app/globals.css';import React from 'react';import {createRoot} from 'react-dom/client';
+import {SavedRealityIntake as FormalIntakeClient} from '@/app/app/new/intake/saved-reality-intake';
 import ScenePage from '@/app/app/new/scene/page';
 import {RealityProfileClient} from '@/app/app/reality-profile/reality-profile-client';
 import {SandboxLedger} from '@/app/app/dashboard/sandbox-dashboard-client';
@@ -54,8 +54,14 @@ state.open('intake');
 
 async function bundleFixture() {
   const built = await build({ configFile: false, logLevel: "silent", resolve: { alias: { "@/components/app-shell": "virtual:shell", "@/components/language-provider": "virtual:language", "@": path.join(process.cwd(), "src"), "next/link": "virtual:link" } }, plugins: [{ name: "profile-continuation-fixture", resolveId(id) { if (id.startsWith("virtual:")) return `\0${id}`; }, load(id) { if (id === "\0virtual:fixture") return fixture; if (id === "\0virtual:link") return "import React from 'react';export default function Link(props){return React.createElement('a',props)}"; if (id === "\0virtual:shell") return "export function AppShell({children}){return children}"; if (id === "\0virtual:language") return "export function useLanguage(){return {locale:window.profileContinuation.locale}}"; } }], build: { write: false, minify: false, rollupOptions: { input: "virtual:fixture", output: { format: "iife", name: "ProfileContinuationFixture" } } } });
-  return ((Array.isArray(built) ? built[0] : built) as { output: Array<{ type: string; code?: string }> }).output.find(item => item.type === "chunk")!.code!;
+  const output = Array.isArray(built) ? built[0] : built;
+  if (!("output" in output)) throw new Error("Missing fixture bundle");
+  const entry = output.output.find(item => item.type === "chunk");
+  if (!entry) throw new Error("Missing fixture entry");
+  return { js: entry.code, css: output.output.flatMap(item => item.type === "asset" && item.fileName.endsWith(".css") ? [String(item.source)] : []).join("\n") };
 }
+
+let fixtureBundle: ReturnType<typeof bundleFixture> | undefined;
 
 async function withMountedIntake(run: (page: Page) => Promise<void>, width = 375) {
   if (!existsSync(path.join(runtime, "playwright")) || !existsSync(executablePath)) throw new Error("Mounted business RED requires the installed Playwright runtime and Chrome");
@@ -64,10 +70,9 @@ async function withMountedIntake(run: (page: Page) => Promise<void>, width = 375
   try {
     const page = await browser.newPage({ viewport: { width, height: 812 } });
     page.setDefaultTimeout(4000);
-    const chunks = path.resolve(".next/static/chunks");
-    const css = existsSync(chunks) ? readdirSync(chunks).filter(file => file.endsWith(".css")).map(file => readFileSync(path.join(chunks, file), "utf8")).join("\n") : "";
+    const { css, js } = await (fixtureBundle ??= bundleFixture());
     await page.setContent(`<html lang="zh-CN"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}\nbody{margin:0;background:var(--bg-base,#080a0c);color:var(--text-primary,#f5f7fa);font-family:Arial,sans-serif}#root{max-width:1100px;margin:auto;padding:16px}</style><body><div id="root"></div></body></html>`);
-    await page.addScriptTag({ content: await bundleFixture() });
+    await page.addScriptTag({ content: js });
     await page.getByRole("textbox", { name: /^这次发生了什么/ }).waitFor();
     await run(page);
   } finally { await browser.close(); }
@@ -225,7 +230,7 @@ describe("new-situation continuation mounted React business boundaries", () => {
   it("offers an explicit saved-reality entry alongside blank intake on the new-situation page", async () => {
     await withMountedIntake(async page => {
       await page.evaluate(() => window.profileContinuation.open("scene"));
-      await page.getByRole("heading", { name: "从眼前的互动，到更长的人生结构" }).waitFor();
+      await page.getByRole("heading", { name: "你想推演哪类问题？" }).waitFor();
       expect(await page.getByRole("link", { name: "沿用我的现实资料", exact: true }).count()).toBe(1);
     });
   }, 30_000);
@@ -287,6 +292,7 @@ describe("new-situation continuation mounted React business boundaries", () => {
       await page.evaluate(() => { window.profileContinuation.failure = "wrong-version"; });
       await submitOrRetry(page);
       await page.waitForFunction(() => window.profileContinuation.requests.length === 1 && Boolean(document.querySelector('[role="status"]')?.textContent));
+      await page.getByRole("button", { name: "重试原处境提交", exact: true }).waitFor();
       expect(await page.getByRole("link", { name: "核对本次人物", exact: true }).count()).toBe(0);
       expect(await page.getByRole("button", { name: "重试原处境提交", exact: true }).count()).toBe(1);
     });

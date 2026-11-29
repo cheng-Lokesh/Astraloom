@@ -210,6 +210,7 @@ export function FormalIntakeClient({
       </header> : <header>
         <h1 className="astral-ink-moonlight text-2xl [font-family:var(--font-display)] sm:text-3xl">你想推演哪个决定？</h1>
         <p className="mt-2 text-sm text-[var(--astral-silver)]">说清已经发生的事、谁参与其中，以及你想比较的做法。</p>
+        {!embedded && <ButtonLink href="/app/new/intake?reality=continue" variant="horizon">沿用我的现实资料</ButtonLink>}
       </header>}
 
       <form onSubmit={event => { event.preventDefault(); void submit(); }} className="mt-5 space-y-5">

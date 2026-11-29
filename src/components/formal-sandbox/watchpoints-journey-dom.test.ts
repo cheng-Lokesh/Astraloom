@@ -156,8 +156,8 @@ describe("mounted observation recovery through the typed browser client", () => 
       await page.setContent('<html><body><div id="root"></div></body></html>'); await page.addScriptTag({ content: await bundleFixture(undefined, data.projection, false, true) });
       await page.getByLabel("观察依据简述").waitFor();
       await page.evaluate(statement => (Array.from(document.querySelectorAll('button[aria-pressed]')).find(item => item.textContent?.includes(statement)) as HTMLButtonElement).click(), data.projection.claims[0].statement);
-      await page.getByRole("button", { name: "反馈这条结论 · Feedback on this conclusion", exact: true }).nth(0).click();
-      await page.getByLabel("补充说明 · Optional note").fill("旧运行的结论评价草稿");
+      await page.getByRole("button", { name: "反馈这条结论", exact: true }).nth(0).click();
+      await page.getByLabel("补充说明（选填）").fill("旧运行的结论评价草稿");
       await page.getByLabel("观察依据简述").waitFor(); await page.getByLabel("观察依据简述").fill("旧运行的待恢复记录"); await page.getByLabel(/^我确认以上是本人观察/).check(); await page.getByRole("button", { name: "保存本人观察", exact: true }).click(); await page.getByRole("button", { name: "重试原观察保存", exact: true }).waitFor();
       await page.evaluate(() => window.watchpointJourney.loading());
       await page.getByRole("status", { name: "" }).waitFor();
@@ -165,8 +165,8 @@ describe("mounted observation recovery through the typed browser client", () => 
       await page.evaluate(() => window.watchpointJourney.switchRun(true));
       await page.getByLabel("观察依据简述").waitFor();
       expect(await page.evaluate(() => Array.from(document.querySelectorAll("textarea")).filter(item => !item.closest("[hidden]")).every(item => item.value === ""))).toBe(true);
-      expect(await page.getByLabel("补充说明 · Optional note").count()).toBe(0);
-      expect(await page.evaluate(() => document.querySelectorAll('button[aria-pressed="true"]').length)).toBe(0);
+      expect(await page.getByLabel("补充说明（选填）").count()).toBe(0);
+      expect(await page.evaluate(() => document.querySelectorAll('section[aria-label="核心推演结论"] button[aria-pressed="true"]').length)).toBe(0);
       expect(await page.evaluate(() => window.watchpointJourney.requests)).toHaveLength(1);
       await page.evaluate(() => { window.watchpointJourney.switchRun(false); window.watchpointJourney.status = 200; });
       await page.getByLabel("观察依据简述").waitFor();

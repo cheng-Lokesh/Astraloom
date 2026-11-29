@@ -142,6 +142,7 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
             <AstralDeductionButton type="submit" data-dashboard-primary="true">
               新建推演
             </AstralDeductionButton>
+            <Link className="inline-flex min-h-11 items-center" href="/app/new/intake?reality=continue">沿用我的现实资料</Link>
             <Link className="inline-flex min-h-11 items-center" href="/app/new/life-climate">观察长期人生气候</Link>
             <Link
               href="/app/simulation/running?demo=1"

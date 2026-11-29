@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useLanguage } from "@/components/language-provider";
 import { AppShell } from "@/components/app-shell";
 import { ButtonLink, SurfaceCard } from "@/components/ui-foundation";
 
@@ -30,6 +31,7 @@ const cards = [
 ] as const;
 
 export default function ScenePage() {
+  const { locale } = useLanguage();
   return (
     <AppShell>
       <main id="main-content" className="mx-auto w-full max-w-5xl space-y-6 py-6 sm:py-10">
@@ -76,6 +78,7 @@ export default function ScenePage() {
           >
             直接自由输入问题 →
           </ButtonLink>
+          <ButtonLink href="/app/new/intake?reality=continue" variant="horizon">{locale === "en" ? "Use my saved reality profile" : "沿用我的现实资料"}</ButtonLink>
           <Link
             href="/app/archive"
             className="text-sm text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline"
