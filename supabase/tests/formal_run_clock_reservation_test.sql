@@ -77,24 +77,25 @@ select throws_ok($$select * from public.reserve_account_sandbox_run(gen_random_u
 reset role;
 do $$ begin perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000e501',true); end $$;
 
-create function pg_temp.reservation_bundle(source jsonb,accepted timestamptz,start_at timestamptz,key_id uuid) returns jsonb language plpgsql security invoker as $$
+\ir ../test-fixtures/forecast_bundle.sql
+create function pg_temp.reservation_bundle(source jsonb,accepted timestamptz,start_at timestamptz,key_id uuid,horizon_days integer default 30) returns jsonb language plpgsql security invoker as $$
 declare graph jsonb:=source->'relation_graph_snapshots'; profile_row jsonb:=nullif(source->'reality_profiles','null'::jsonb); agents jsonb; edges jsonb; feedback jsonb; rules jsonb; real_now text:=to_char(date_trunc('milliseconds',clock_timestamp()) at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
   select jsonb_agg(jsonb_build_object('id',a->'id','displayName',a->'display_name','sourceRole',a->'agent_type','actorType',case when a->>'agent_type' in ('user_core','user_variant') then 'self' when a->>'agent_type'='group' then 'organization' else 'third_party' end,'evidenceRefs',a->'evidence_refs') order by ord) into agents from jsonb_array_elements(source->'agent_profiles') with ordinality t(a,ord);
   select jsonb_agg(jsonb_build_object('id',e->'id','fromAgentId',e->'from_agent_id','toAgentId',e->'to_agent_id','relationshipType',e->'relationship_type','evidenceRefs',e->'evidence_refs') order by ord) into edges from jsonb_array_elements(source->'relation_edges') with ordinality t(e,ord);
   select jsonb_build_object('source','account_feedback','signals',coalesce(jsonb_agg(jsonb_build_object('rating',f->>'rating','targetType',f->>'target_type','createdAt',f->>'created_at') order by ord),'[]'::jsonb)) into feedback from jsonb_array_elements(source->'feedback_logs') with ordinality t(f,ord);
   rules:=coalesce(nullif(source->'digital_life_rules','null'::jsonb),jsonb_build_object('version','digital-life-rules-v1','graphSnapshotId',graph->'id','agentSnapshotId',graph->'agent_snapshot_id','profileRevision',coalesce(profile_row->'revision','0'::jsonb),'strategies','[]'::jsonb,'actions','[]'::jsonb));
-  return jsonb_build_object('causalFingerprint','0123456789abcdef01234567','versions',jsonb_build_object('runtime','formal-account-sandbox-m1-v1','schema','formal-run-bundle-m1-v1','trajectory','trajectory-engine-v2-stage-4'),
+  return pg_temp.with_forecast_lock(jsonb_build_object('causalFingerprint','0123456789abcdef01234567','versions',jsonb_build_object('runtime','formal-account-sandbox-m1-v1','schema','formal-run-bundle-m1-v1','trajectory','trajectory-engine-v2-stage-4'),
     'forecastTiming',jsonb_build_object('acceptedAt',accepted,'simulationStartAt',start_at,'boundaryAt',real_now,'lockedAt',real_now,'generatedPersistedAt',real_now),
     'sourceBoundary',jsonb_build_object('updatedAt',real_now),
-    'inputSnapshot',jsonb_build_object('ownerId',graph->'user_id','seedContextId',graph->'seed_context_id','graphSnapshotId',graph->'id','agentSnapshotId',graph->'agent_snapshot_id','horizonDays',30,
+    'inputSnapshot',jsonb_build_object('ownerId',graph->'user_id','seedContextId',graph->'seed_context_id','graphSnapshotId',graph->'id','agentSnapshotId',graph->'agent_snapshot_id','horizonDays',horizon_days,
       'acceptedAt',accepted,'startedAt',start_at,'graphLockedAt',graph->'locked_at','deterministicSeed',(('x'||left(encode(digest(convert_to((graph->>'id')||':'||key_id::text,'UTF8'),'sha256'),'hex'),7))::bit(28)::integer %1999999999)+1,
       'seedSummary',btrim(left(concat_ws(' ',source#>>'{seed_contexts,user_question}',source#>>'{seed_contexts,raw_context}'),4000)),
       'safetyLevel',graph->'safety_level','agents',agents,'edges',edges,'calibrationSnapshot',feedback,'digitalLifeModel',jsonb_build_object('rules',rules),
       'realityProfileSnapshot',jsonb_build_object('ownerId',graph->'user_id','seedContextId',graph->'seed_context_id','profileId',profile_row->'id','revision',coalesce(profile_row->'revision','0'::jsonb),'profile',public.formal_run_frozen_profile(profile_row))),
     'events',jsonb_build_array(jsonb_build_object('id','world_event_v2_clock_fixture','eventType','controlled_transition','evidenceClass','world_transition_simulation_evidence','causalRealEvidenceIds',jsonb_build_array('evidence_fixture'),'branchId','branch_fixture','beforeRevision',1,'afterRevision',2,'deltas','[]'::jsonb,'operation','{}'::jsonb,'createdAt',start_at)),
     'claims',jsonb_build_array(jsonb_build_object('id','claim_v2_clock_fixture','claimType','scenario_frequency','statement','A bounded branch occurred in the simulation.','uncertaintyStatement','Conditional simulation only.','simulationEventIds',jsonb_build_array('world_event_v2_clock_fixture'))),
-    'report',jsonb_build_object('claimIds',jsonb_build_array('claim_v2_clock_fixture'),'title','Formal sandbox result'),'symbolicLensSnapshot',source->'symbolic_lens');
+    'report',jsonb_build_object('claimIds',jsonb_build_array('claim_v2_clock_fixture'),'title','Formal sandbox result'),'symbolicLensSnapshot',source->'symbolic_lens'));
 end; $$;
 create temporary table reserved_bundles as select pg_temp.reservation_bundle(frozen_source_input,accepted_at,simulation_start_at,'00000000-0000-4000-8000-000000000510') as bundle from reservation_record;
 grant select,update on reserved_bundles to authenticated;
@@ -157,12 +158,12 @@ set local role authenticated;
 truncate reservation_record_retry;
 insert into reservation_record_retry select * from public.reserve_account_sandbox_run((select graph_id from reservation_fixture),'00000000-0000-4000-8000-000000000530',90,null);
 select ok((select frozen_source_input->'reality_profiles'<>'null'::jsonb and jsonb_array_length(frozen_source_input->'feedback_logs')=1 from reservation_record_retry),'a new key uses the later saved Profile and Feedback, preserving the older reservation');
-select ok((select not idempotent from public.persist_account_sandbox_run_m1('00000000-0000-0000-0000-00000000e501',(select graph_id from reservation_fixture),'00000000-0000-4000-8000-000000000530',90,(select jsonb_set(pg_temp.reservation_bundle(frozen_source_input,accepted_at,simulation_start_at,'00000000-0000-4000-8000-000000000530'),'{inputSnapshot,horizonDays}','90') from reservation_record_retry))),'valid reserved 90-day input completes with its latest frozen sources');
+select ok((select not idempotent from public.persist_account_sandbox_run_m1('00000000-0000-0000-0000-00000000e501',(select graph_id from reservation_fixture),'00000000-0000-4000-8000-000000000530',90,(select pg_temp.reservation_bundle(frozen_source_input,accepted_at,simulation_start_at,'00000000-0000-4000-8000-000000000530',90) from reservation_record_retry))),'valid reserved 90-day input completes with its latest frozen sources');
 reset role;
 -- Exercise the old completed-receipt recovery path with disposable fixtures.
-alter table public.generation_jobs disable trigger generation_jobs_formal_guard;
+alter table public.generation_jobs disable trigger generation_jobs_formal_guard_delete;
 delete from public.generation_jobs where user_id='00000000-0000-0000-0000-00000000e501' and idempotency_key='00000000-0000-4000-8000-000000000510';
-alter table public.generation_jobs enable trigger generation_jobs_formal_guard;
+alter table public.generation_jobs enable trigger generation_jobs_formal_guard_delete;
 set local role authenticated;
 truncate reservation_record_retry;
 insert into reservation_record_retry select * from public.reserve_account_sandbox_run((select graph_id from reservation_fixture),'00000000-0000-4000-8000-000000000510',30,null);

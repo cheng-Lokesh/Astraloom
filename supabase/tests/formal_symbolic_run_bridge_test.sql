@@ -66,6 +66,7 @@ create temporary table symbolic_bridge_fixture on commit drop as select
  'dimensions',(select jsonb_agg(jsonb_build_object('key',k,'label','Bounded topic','value','Structural comparison','summary','Symbolic product rule only','ruleId',r,'sourceRefs',jsonb_build_array('natal_stem_counts'),'limitations',jsonb_build_array('Not reality evidence')) order by n) from unnest(array['initial_tendency','relationship_sensitivity','rhythm','symbolic_support_tension','observation_window'],array['natal-group-max-v1','natal-relation-presence-v1','period-channel-match-v1','period-element-relation-v1','coarse-period-review-v1']) with ordinality t(k,r,n)),
  'limitations',jsonb_build_array('Approximate solar boundaries','No civil time correction','Not a prediction')) frame;
 
+\ir ../test-fixtures/forecast_bundle.sql
 create function pg_temp.reservation_bundle(source jsonb,accepted timestamptz,start_at timestamptz,key_id uuid) returns jsonb language plpgsql security invoker as $$
 declare graph jsonb:=source->'relation_graph_snapshots'; profile_row jsonb:=nullif(source->'reality_profiles','null'::jsonb); agents jsonb; edges jsonb; feedback jsonb; rules jsonb; real_now text:=to_char(date_trunc('milliseconds',clock_timestamp()) at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
@@ -73,7 +74,7 @@ begin
   select jsonb_agg(jsonb_build_object('id',e->'id','fromAgentId',e->'from_agent_id','toAgentId',e->'to_agent_id','relationshipType',e->'relationship_type','evidenceRefs',e->'evidence_refs') order by ord) into edges from jsonb_array_elements(source->'relation_edges') with ordinality t(e,ord);
   select jsonb_build_object('source','account_feedback','signals',coalesce(jsonb_agg(jsonb_build_object('rating',f->>'rating','targetType',f->>'target_type','createdAt',f->>'created_at') order by ord),'[]'::jsonb)) into feedback from jsonb_array_elements(source->'feedback_logs') with ordinality t(f,ord);
   rules:=coalesce(nullif(source->'digital_life_rules','null'::jsonb),jsonb_build_object('version','digital-life-rules-v1','graphSnapshotId',graph->'id','agentSnapshotId',graph->'agent_snapshot_id','profileRevision',coalesce(profile_row->'revision','0'::jsonb),'strategies','[]'::jsonb,'actions','[]'::jsonb));
-  return jsonb_build_object('causalFingerprint','0123456789abcdef01234567','versions',jsonb_build_object('runtime','formal-account-sandbox-m1-v1','schema','formal-run-bundle-m1-v1','trajectory','trajectory-engine-v2-stage-4'),
+  return pg_temp.with_forecast_lock(jsonb_build_object('causalFingerprint','0123456789abcdef01234567','versions',jsonb_build_object('runtime','formal-account-sandbox-m1-v1','schema','formal-run-bundle-m1-v1','trajectory','trajectory-engine-v2-stage-4'),
     'forecastTiming',jsonb_build_object('acceptedAt',accepted,'simulationStartAt',start_at,'boundaryAt',real_now,'lockedAt',real_now,'generatedPersistedAt',real_now),
     'sourceBoundary',jsonb_build_object('updatedAt',real_now),
     'inputSnapshot',jsonb_build_object('ownerId',graph->'user_id','seedContextId',graph->'seed_context_id','graphSnapshotId',graph->'id','agentSnapshotId',graph->'agent_snapshot_id','horizonDays',30,
@@ -83,7 +84,7 @@ begin
       'realityProfileSnapshot',jsonb_build_object('ownerId',graph->'user_id','seedContextId',graph->'seed_context_id','profileId',profile_row->'id','revision',coalesce(profile_row->'revision','0'::jsonb),'profile',public.formal_run_frozen_profile(profile_row))),
     'events',jsonb_build_array(jsonb_build_object('id','world_event_v2_clock_fixture','eventType','controlled_transition','evidenceClass','world_transition_simulation_evidence','causalRealEvidenceIds',jsonb_build_array('evidence_fixture'),'branchId','branch_fixture','beforeRevision',1,'afterRevision',2,'deltas','[]'::jsonb,'operation','{}'::jsonb,'createdAt',start_at)),
     'claims',jsonb_build_array(jsonb_build_object('id','claim_v2_clock_fixture','claimType','scenario_frequency','statement','A bounded branch occurred in the simulation.','uncertaintyStatement','Conditional simulation only.','simulationEventIds',jsonb_build_array('world_event_v2_clock_fixture'))),
-    'report',jsonb_build_object('claimIds',jsonb_build_array('claim_v2_clock_fixture'),'title','Formal sandbox result'),'symbolicLensSnapshot',source->'symbolic_lens');
+    'report',jsonb_build_object('claimIds',jsonb_build_array('claim_v2_clock_fixture'),'title','Formal sandbox result'),'symbolicLensSnapshot',source->'symbolic_lens'));
 end; $$;
 grant select on symbolic_bridge_fixture to service_role,authenticated;
 create temporary table symbolic_bridge_reservations(label text,accepted_at timestamptz,simulation_start_at timestamptz,frozen_source_input jsonb,run jsonb);
