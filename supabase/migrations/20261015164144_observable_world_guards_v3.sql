@@ -179,12 +179,12 @@ begin
    select value into assumption from jsonb_array_elements(p_world#>'{realityBoundarySnapshot,assumptionLedger,assumptions}') where value->>'category'='digital_life_rule_'||(rule->>'key');
    if assumption is null or assumption->'seedContextId' is distinct from seed_id or assumption->>'confirmationStatus' is distinct from 'confirmed' or assumption->>'epistemicStatus' is distinct from 'confirmed_for_simulation'
     or assumption->>'statement' is distinct from public.formal_world_guard_text_v3('用户确认的条件模拟规则：'||(rule#>>'{operation,actionType}')||'。'||case when rule ? 'guard' then '触发条件：'||public.formal_world_guard_description_v3(rule->'guard',p_source)||'。' else '' end||'依据：'||(rule->>'evidenceSummary')) then return false; end if;
-   if assumption->>'subjectType' is distinct from case when rule#>>'{operation,actionType}'='update_external_variable' then 'external_variable' when actor->>'agent_type' in ('npc','group') then 'third_party' else 'self' end
+   if assumption->>'subjectType' is distinct from (case when rule#>>'{operation,actionType}'='update_external_variable' then 'external_variable' when actor->>'agent_type' in ('npc','group') then 'third_party' else 'self' end)
     or assumption->>'impactLevel' is distinct from 'high' or assumption->>'confirmationRequirement' is distinct from 'required' or assumption->>'factStatus' is distinct from 'not_real_world_fact'
     or assumption->'contradictingRealEvidenceIds' is distinct from '[]'::jsonb or assumption ? 'parameterRange'
     or assumption->'limitations' is distinct from jsonb_build_array('Explicit user-authored conditional simulation rule, not observed behavior or private intent.')
-    or assumption->'supportingRealEvidenceIds' is distinct from case when exists(select 1 from jsonb_array_elements(coalesce(p_source#>'{outcome_calibration,corrections}','[]')) c where c->'ruleKey'=rule->'key') then
-     (select jsonb_build_array(e->'id') from jsonb_array_elements(p_world#>'{realityBoundarySnapshot,evidenceLedger,items}') e where e->>'claimKey'='formal.outcome.correction.'||(rule->>'key')) else '[]'::jsonb end then return false; end if;
+    or assumption->'supportingRealEvidenceIds' is distinct from (case when exists(select 1 from jsonb_array_elements(coalesce(p_source#>'{outcome_calibration,corrections}','[]')) c where c->'ruleKey'=rule->'key') then
+     (select jsonb_build_array(e->'id') from jsonb_array_elements(p_world#>'{realityBoundarySnapshot,evidenceLedger,items}') e where e->>'claimKey'='formal.outcome.correction.'||(rule->>'key')) else '[]'::jsonb end) then return false; end if;
    assumption_ids:=assumption_ids||jsonb_build_array(assumption->'id');
    if rule#>>'{operation,actionType}'='update_commitment' then
     commitment:=jsonb_build_object('id','digital_life_'||source_key||'_'||(rule#>>'{operation,commitmentKey}'),'label',rule#>'{operation,label}','status','planned');
@@ -936,7 +936,7 @@ begin
  select coalesce(max(revision),0) into latest_revision from public.digital_life_model_drafts where user_id=owner_id;
  if new.parent_revision<>latest_revision or new.revision<>latest_revision+1 then raise exception using errcode='P0001',message='revision_conflict'; end if;
  source:=case when body->>'version' in ('digital-life-model-draft-v2','digital-life-model-draft-v3') then public.digital_life_model_draft_source_v2() else public.digital_life_model_draft_source_v1() end;
- if source is null or body->'sourceContext' is distinct from case when body->>'version' in ('digital-life-model-draft-v2','digital-life-model-draft-v3') then public.digital_life_model_draft_safe_context_v2(source) else public.digital_life_model_draft_safe_context_v1(source) end
+ if source is null or body->'sourceContext' is distinct from (case when body->>'version' in ('digital-life-model-draft-v2','digital-life-model-draft-v3') then public.digital_life_model_draft_safe_context_v2(source) else public.digital_life_model_draft_safe_context_v1(source) end)
   or new.seed_context_id::text is distinct from source#>>'{seed_contexts,id}' then raise exception using errcode='P0001',message='model_source_stale'; end if;
  if (case when body->>'version'='digital-life-model-draft-v3' then public.formal_world_guard_rules_valid_v3(source,public.digital_life_draft_confirmed_shape_v3(body->'draftRules'),(body->>'horizonDays')::integer) when body->>'version'='digital-life-model-draft-v2' then public.formal_environment_rules_valid_v2(source,public.digital_life_draft_confirmed_shape_v2(body->'draftRules'),(body->>'horizonDays')::integer) else public.digital_life_model_draft_rules_valid_v1(source,body->'draftRules',(body->>'horizonDays')::integer) end) is not true then raise exception using errcode='P0001',message='invalid_request'; end if;
  return new;
@@ -1287,7 +1287,7 @@ begin
   all_inactive:=all_inactive and expected_status<>'active';
   if source_resource is null or resource is distinct from jsonb_build_object('resourceKey',authorized->'resourceKey','label',source_resource->'label','unit',source_resource->'unit','profileResourceKey',source_resource->'key','resourceType',source_resource->'resourceType','maximum',source_resource->'maximum','classification',source_resource->'classification','evidenceSummary',source_resource->'evidenceSummary','status',expected_status,'totalBudgetLimit',authorized->'totalBudgetLimit','initialAvailable',source_resource->'available','minimum',source_resource->'minimum','neutralAmount',case when expected_status='active' then neutral else 0 end,'declaredRate',source_resource->'usePerTick','explicitRulePresent',explicit_rule,'assumptionCategory','formal_default_planning_resource_'||resource_ordinal::text)then return false;end if;
  end loop;
- if planning->>'status' is distinct from case when all_inactive then 'inactive' else 'active' end then return false;end if;
+ if planning->>'status' is distinct from (case when all_inactive then 'inactive' else 'active' end) then return false;end if;
  if jsonb_typeof(p_bundle->'defaultPlanningTraces') is distinct from 'array'
   or jsonb_array_length(p_bundle->'defaultPlanningTraces')<>3
   or jsonb_array_length(p_bundle#>'{trajectoryAnalysis,trajectories}')<>3
@@ -1307,7 +1307,7 @@ begin
   select value into entity from jsonb_array_elements(world->'entities') where value->>'id'=entity_id and value->>'agentDefinitionId'=actor_id;
   select value into actor_evidence from jsonb_array_elements(world#>'{realityBoundarySnapshot,evidenceLedger,items}')where value->'id'=actor->'realEvidenceIds'->0;
   if actor is null or entity is null or actor_evidence->>'claimKey' is distinct from 'formal.agent.'||(source_actor->>'sourceAgentOrdinal')
-   or not exists(select 1 from jsonb_array_elements(actor_evidence->'provenance')p where p->>'sourceRef'='agent_snapshot:'||(graph->>'agent_snapshot_id')||':'||(source_actor->>'sourceAgentId)
+   or not exists(select 1 from jsonb_array_elements(actor_evidence->'provenance')p where p->>'sourceRef'='agent_snapshot:'||(graph->>'agent_snapshot_id')||':'||(source_actor->>'sourceAgentId')
     and (p->>'capturedAt')::timestamptz=(p_bundle#>>'{forecastTiming,boundaryAt}')::timestamptz)then return false;end if;
   for trace in select value from jsonb_array_elements(entry->'trace')loop
    select value into resource from jsonb_array_elements(planning->'resources')where value->'resourceKey'=trace->'resourceKey' and value->>'status'='active';
@@ -1495,7 +1495,7 @@ begin
   all_inactive:=all_inactive and expected_status<>'active';
   if source_resource is null or resource is distinct from jsonb_build_object('resourceKey',authorized->'resourceKey','label',source_resource->'label','unit',source_resource->'unit','profileResourceKey',source_resource->'key','resourceType',source_resource->'resourceType','maximum',source_resource->'maximum','classification',source_resource->'classification','evidenceSummary',source_resource->'evidenceSummary','status',expected_status,'totalBudgetLimit',authorized->'totalBudgetLimit','initialAvailable',source_resource->'available','minimum',source_resource->'minimum','neutralAmount',case when expected_status='active' then neutral else 0 end,'declaredRate',source_resource->'usePerTick','explicitRulePresent',explicit_rule,'assumptionCategory','formal_default_planning_resource_'||resource_ordinal::text)then return false;end if;
  end loop;
- if planning->>'status' is distinct from case when all_inactive then 'inactive' else 'active' end then return false;end if;
+ if planning->>'status' is distinct from (case when all_inactive then 'inactive' else 'active' end) then return false;end if;
  if jsonb_typeof(p_bundle->'defaultPlanningTraces') is distinct from 'array'
   or jsonb_array_length(p_bundle->'defaultPlanningTraces')<>3
   or jsonb_array_length(p_bundle#>'{trajectoryAnalysis,trajectories}')<>3
@@ -1519,7 +1519,7 @@ begin
   select value into entity from jsonb_array_elements(world->'entities') where value->>'id'=entity_id and value->>'agentDefinitionId'=actor_id;
   select value into actor_evidence from jsonb_array_elements(world#>'{realityBoundarySnapshot,evidenceLedger,items}')where value->'id'=actor->'realEvidenceIds'->0;
   if actor is null or entity is null or actor_evidence->>'claimKey' is distinct from 'formal.agent.'||(source_actor->>'sourceAgentOrdinal')
-   or not exists(select 1 from jsonb_array_elements(actor_evidence->'provenance')p where p->>'sourceRef'='agent_snapshot:'||(graph->>'agent_snapshot_id')||':'||(source_actor->>'sourceAgentId)
+   or not exists(select 1 from jsonb_array_elements(actor_evidence->'provenance')p where p->>'sourceRef'='agent_snapshot:'||(graph->>'agent_snapshot_id')||':'||(source_actor->>'sourceAgentId')
     and (p->>'capturedAt')::timestamptz=(p_bundle#>>'{forecastTiming,boundaryAt}')::timestamptz)then return false;end if;
   sample_namespace:='formal_'||(p_bundle->>'policyFingerprint')||'_'||(trajectory->>'trajectorySeed');
   for rule in select value from jsonb_array_elements(p_bundle#>'{inputSnapshot,digitalLifeModel,rules,actions}')where value->>'pathKey'=path_key loop

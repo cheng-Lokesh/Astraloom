@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Astraloom
 
-## Getting Started
+先读[产品总纲](PRODUCT.md)。Astraloom 用本人确认的现实材料建立沙盘，支持 30 或 90 天的近期推演、1 至 5 年的长期观察，以及用后续回访校准下一次推演。
 
-First, run the development server:
+## 本地启动
 
-```bash
+使用 Node.js 22.12 或更新的受支持版本，在仓库根目录运行以下命令。
+
+```sh
+npm ci
+cp -n .env.local.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+打开 http://localhost:3000 。验证登录、存储、回访和删除时，需要先启动 Supabase、应用数据库迁移，并在本机环境文件中填写与该实例匹配的配置。[数据库设置](SUPABASE_SETUP.md) · [双账号验收步骤](docs/E2E_ACCEPTANCE.md)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 目录
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 位置 | 内容 |
+| --- | --- |
+| src/app | 页面、账户入口及 HTTP 接口 |
+| src/components | 正式沙盘、长期轨和共享界面 |
+| src/lib | 现实输入、推演引擎、结果投影、授权及持久化 |
+| supabase/migrations、supabase/tests | 数据库版本与回归检查 |
+| docs | 接口、数据和验收约定 |
 
-## Learn More
+## 提交前检查
 
-To learn more about Next.js, take a look at the following resources:
+```sh
+npx playwright install chromium
+npm test
+npm run lint
+npm run type-check
+npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+服务端密钥只放在本地环境文件或部署平台的秘密配置中。发布前按[接口约定](docs/API_CONTRACTS.md)、[数据约定](docs/DATA_CONTRACTS.md)和[验收记录](docs/E2E_ACCEPTANCE.md)检查对应变更。

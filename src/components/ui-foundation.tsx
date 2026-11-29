@@ -9,7 +9,12 @@ type ButtonVariant =
   | "ghost"
   | "danger"
   | "onDark"
-  | "ghostOnDark";
+  | "ghostOnDark"
+  | "eclipse"
+  | "horizon"
+  | "reticle"
+  | "meridian"
+  | "crimson";
 type CardVariant =
   | "surface"
   | "strong"
@@ -32,6 +37,7 @@ type BadgeVariant =
   | "warning"
   | "destiny"
   | "debug";
+export type EpistemicState = "reality" | "hypothesis" | "simulation" | "unknown";
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -45,6 +51,89 @@ export function PageContainer({
   className?: string;
 }) {
   return <div className={joinClasses("mf-page-container", className)}>{children}</div>;
+}
+
+/**
+ * V9「星渊寂仪」Octagonal Double-Bevel Obsidian Monolith Card
+ */
+export function MonolithCard({
+  children,
+  className,
+  innerClassName,
+  tone = "gold",
+  padded = true,
+  cornerStars = true,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  innerClassName?: string;
+  tone?: "gold" | "indigo";
+  padded?: boolean;
+  cornerStars?: boolean;
+}) {
+  return (
+    <section
+      className={joinClasses(
+        "astral-monolith",
+        tone === "indigo" && "astral-monolith-indigo",
+        className,
+      )}
+    >
+      <div className={joinClasses("astral-monolith-inner", padded && "p-6", innerClassName)}>
+        {cornerStars ? (
+          <>
+            <span className="astral-corner-star left-3 top-2.5" aria-hidden="true">✦</span>
+            <span className="astral-corner-star right-3 top-2.5" aria-hidden="true">✦</span>
+            <span className="astral-corner-star bottom-2.5 left-3" aria-hidden="true">✦</span>
+            <span className="astral-corner-star bottom-2.5 right-3" aria-hidden="true">✦</span>
+          </>
+        ) : null}
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * V9「星渊寂仪」Four-State Epistemic Sigil (never relies on color alone)
+ */
+const epistemicMeta: Record<EpistemicState, { glyph: string; colorVar: string }> = {
+  reality: { glyph: "✦", colorVar: "var(--astral-jade)" },
+  hypothesis: { glyph: "◈", colorVar: "var(--astral-amber)" },
+  simulation: { glyph: "△", colorVar: "var(--astral-blue)" },
+  unknown: { glyph: "◌", colorVar: "var(--astral-silver)" },
+};
+
+export function EpistemicSigil({
+  state,
+  children,
+  className,
+}: {
+  state: EpistemicState;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const { glyph, colorVar } = epistemicMeta[state];
+  return (
+    <span
+      className={joinClasses("mf-tag inline-flex items-center gap-1.5 text-xs", className)}
+      style={{
+        borderLeftColor: colorVar,
+        color: colorVar,
+      }}
+    >
+      <span aria-hidden="true">{glyph}</span>
+      <span>{children}</span>
+    </span>
+  );
+}
+
+export function CelestialDivider({ className }: { className?: string }) {
+  return (
+    <div className={joinClasses("astral-divider", className)} aria-hidden="true">
+      <span className="text-[10px] text-[var(--astral-gold)]">✦</span>
+    </div>
+  );
 }
 
 export function SurfaceCard({
@@ -178,6 +267,11 @@ function buttonClasses(variant: ButtonVariant, className?: string) {
     danger: "mf-button-danger",
     onDark: "mf-button-on-dark",
     ghostOnDark: "mf-button-ghost-on-dark",
+    eclipse: "mf-button-eclipse",
+    horizon: "mf-button-horizon",
+    reticle: "mf-button-reticle",
+    meridian: "mf-button-meridian",
+    crimson: "mf-button-crimson",
   };
 
   return joinClasses("mf-button", variants[variant], className);
@@ -207,7 +301,10 @@ export function Button({
     >
       {loading ? (
         <>
-          <span className="h-2 w-2 rounded-full bg-current mf-progress-pulse" aria-hidden />
+          <span
+            className="h-3 w-3 rounded-full border border-current/30 border-t-current animate-spin"
+            aria-hidden
+          />
           <span>{loadingLabel}</span>
         </>
       ) : (
@@ -228,11 +325,11 @@ export function ButtonLink({
 }
 
 const emptyToneClasses: Record<Tone, string> = {
-  default: "border-black/15 bg-[#f7f8f4] text-[#62695d]",
-  accent: "border-[#568262]/25 bg-[#eef5ee] text-[#2f5d3d]",
-  warning: "border-[#d49b4a]/30 bg-[#fff8ed] text-[#7c5524]",
-  danger: "border-red-200 bg-red-50 text-red-900",
-  dark: "border-white/10 bg-white/[0.06] text-white/68",
+  default: "border-[var(--astral-hair-mid)] text-[var(--astral-silver)]",
+  accent: "border-[rgba(141,212,184,0.36)] text-[var(--astral-jade)]",
+  warning: "border-[rgba(229,185,115,0.40)] text-[var(--astral-amber)]",
+  danger: "border-[rgba(217,126,136,0.42)] text-[var(--astral-crimson)]",
+  dark: "border-[var(--astral-hair)] text-[var(--astral-silver)]",
 };
 
 export function EmptyState({
@@ -250,8 +347,13 @@ export function EmptyState({
 }) {
   return (
     <section className={joinClasses("mf-empty-state", emptyToneClasses[tone], className)}>
-      <h2 className="text-base font-semibold text-current">{title}</h2>
-      {description ? <p className="mt-2 text-sm leading-6 opacity-80">{description}</p> : null}
+      <h2
+        className="text-base font-normal tracking-[0.08em] text-[var(--astral-platinum)]"
+        style={{ fontFamily: "var(--font-display)" }}
+      >
+        {title}
+      </h2>
+      {description ? <p className="mt-2 text-sm leading-6 opacity-85">{description}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}
     </section>
   );
@@ -312,7 +414,7 @@ export function ConfidenceBadge({
 export const ConfidenceTag = ConfidenceBadge;
 
 export function SourceBackedBadge({ children = "source-backed" }: { children?: React.ReactNode }) {
-  return <StatusBadge variant="sourceBacked">{children}</StatusBadge>;
+  return <StatusBadge variant="sourceBacked">✦ {children}</StatusBadge>;
 }
 
 export function LocalAssumptionBadge({
@@ -320,11 +422,11 @@ export function LocalAssumptionBadge({
 }: {
   children?: React.ReactNode;
 }) {
-  return <StatusBadge variant="localAssumption">{children}</StatusBadge>;
+  return <StatusBadge variant="localAssumption">◈ {children}</StatusBadge>;
 }
 
 export function AiIntakeBadge({ children = "AI intake" }: { children?: React.ReactNode }) {
-  return <StatusBadge variant="aiIntake">{children}</StatusBadge>;
+  return <StatusBadge variant="aiIntake">△ {children}</StatusBadge>;
 }
 
 export function ExternalRealityBadge({
@@ -332,7 +434,7 @@ export function ExternalRealityBadge({
 }: {
   children?: React.ReactNode;
 }) {
-  return <StatusBadge variant="externalReality">{children}</StatusBadge>;
+  return <StatusBadge variant="externalReality">✦ {children}</StatusBadge>;
 }
 
 export function FullGroundedBadge({
@@ -340,11 +442,11 @@ export function FullGroundedBadge({
 }: {
   children?: React.ReactNode;
 }) {
-  return <StatusBadge variant="fullGrounded">{children}</StatusBadge>;
+  return <StatusBadge variant="fullGrounded">✦ {children}</StatusBadge>;
 }
 
 export function WarningBadge({ children = "warning" }: { children?: React.ReactNode }) {
-  return <StatusBadge variant="warning">{children}</StatusBadge>;
+  return <StatusBadge variant="warning">◈ {children}</StatusBadge>;
 }
 
 export function DestinyWeightingBadge({
@@ -352,11 +454,11 @@ export function DestinyWeightingBadge({
 }: {
   children?: React.ReactNode;
 }) {
-  return <StatusBadge variant="destiny">{children}</StatusBadge>;
+  return <StatusBadge variant="destiny">△ {children}</StatusBadge>;
 }
 
 export function DebugBadge({ children = "debug" }: { children?: React.ReactNode }) {
-  return <StatusBadge variant="debug">{children}</StatusBadge>;
+  return <StatusBadge variant="debug">◌ {children}</StatusBadge>;
 }
 
 export function FormSection({
@@ -484,7 +586,11 @@ export function CheckboxRow({
       <input type="checkbox" {...props} />
       <span>
         <span className="block">{label}</span>
-        {description ? <span className="mt-1 block text-xs leading-5 opacity-70">{description}</span> : null}
+        {description ? (
+          <span className="mt-1 block text-xs leading-5 text-[var(--astral-silver)]">
+            {description}
+          </span>
+        ) : null}
       </span>
     </label>
   );
@@ -505,7 +611,7 @@ export function OptionalSection({
 }) {
   return (
     <details open={defaultOpen} className={joinClasses("mf-optional-section", className)}>
-      <summary className="cursor-pointer text-sm font-semibold text-[#11150f]">
+      <summary className="cursor-pointer text-sm font-normal text-[var(--astral-platinum)]">
         {summary}
       </summary>
       {description ? <HelperText className="mt-3">{description}</HelperText> : null}

@@ -33,7 +33,7 @@ describe("ArchiveHistoryClient completed-result boundary",()=>{
 
     expect(resultLinks).toHaveLength(1);
     expect(resultLinks.map((element)=>element.props?.href)).toEqual([`/app/simulation/result?run_id=${completedId}`]);
-    expect(completionBadges.map(text)).toEqual(["completed"]);
+    expect(completionBadges.map(text)).toEqual(["已完成"]);
   });
 
   it("offers comparison selection only for the completed History entry",()=>{
@@ -42,7 +42,7 @@ describe("ArchiveHistoryClient completed-result boundary",()=>{
     const selectors=elements.filter((element)=>element.props?.type==="checkbox");
 
     expect(selectors).toHaveLength(1);
-    expect(text(tree)).toContain("比较所选 Run");
+    expect(text(tree)).toContain("比较所选记录");
   });
 
   it("keeps the current comparison when a third completed Run is rejected",()=>{
@@ -59,7 +59,7 @@ describe("ArchiveHistoryClient completed-result boundary",()=>{
 
     selectors[2].props?.onChange?.();
 
-    expect(state.stateSetterCalls).toContainEqual({index:6,value:"一次最多比较两条 Run；请先取消一条选择。"});
+    expect(state.stateSetterCalls).toContainEqual({index:6,value:"一次最多比较两条记录；请先取消一条选择。"});
     expect(state.stateSetterCalls.filter((call)=>call.index===7)).toEqual([]);
     expect(state.reducerActions).toEqual([]);
   });

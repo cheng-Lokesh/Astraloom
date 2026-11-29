@@ -159,7 +159,8 @@ export function FormalRunStarter({ graphId, revisionRunId, currentDraftMode = fa
         if (!response.ok || body?.ok !== true || !parsed.success || (graphId && parsed.data.graphSnapshotId !== graphId)) { setError(typeof body?.error_code === "string" ? body.error_code : "context_unavailable"); return; }
         if (source && !compatibleRevision(source, parsed.data)) { setError("correction_source_stale"); return; }
         if (!revisionRunId) {
-          const loaded = preloaded ?? await createFormalSandboxClient().modelDraft();
+          // A fresh run can use its locked graph even if the optional saved draft is unavailable.
+          const loaded = preloaded ?? await createFormalSandboxClient().modelDraft().catch(() => ({ ok: false as const, errorCode: "draft_unavailable" }));
           if (!active || currentGeneration !== generation.current) return;
           if (!loaded.ok) { setDraftError(loaded.errorCode); if (currentDraftMode) return; }
           else {

@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   effects: [] as Array<() => void | (() => void)>,
+  cleanups: [] as Array<() => void>,
   phaseWrites: [] as string[],
   routerReplace: vi.fn(),
   status: vi.fn(),
@@ -12,11 +13,12 @@ vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useRef: (initial: unknown) => ({ current: initial }),
     useCallback: <T,>(callback: T) => callback,
-    useEffect: (effect: () => void | (() => void)) => { state.effects.push(effect); },
-    useState: (initial: string) => {
+    useEffect: (effect: () => void | (() => void)) => { state.effects.push(() => { const cleanup = effect(); if (cleanup) state.cleanups.push(cleanup); return cleanup; }); },
+    useState: (initial: unknown) => {
       const isPhaseState = state.useStateCalls++ === 0;
-      return [initial, (value: string) => { if (isPhaseState) state.phaseWrites.push(value); }];
+      return [initial, (value: { status: { phase: string } }) => { if (isPhaseState) state.phaseWrites.push(value.status.phase); }];
     },
   };
 });
@@ -36,6 +38,7 @@ async function settle() {
 }
 
 describe("RunningController persisted-status wiring", () => {
+  afterEach(() => { state.cleanups.splice(0).forEach(cleanup => cleanup()); });
   beforeEach(() => {
     state.effects.length = 0;
     state.phaseWrites.length = 0;

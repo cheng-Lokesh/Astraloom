@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
@@ -6,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import { safeDigitalLifeContextSchema } from "@/lib/formal-sandbox/model-context";
 import { defaultPlanningContextSchema } from "@/lib/formal-planning/contracts";
 
-const runtime = process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
-const executablePath = process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const runtime = process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules");
+const executablePath = testBrowserExecutable;
 type Locator = { waitFor(): Promise<void>; click(): Promise<void>; check(): Promise<void>; uncheck(): Promise<void>; fill(value: string): Promise<void>; selectOption(value: string): Promise<void>; isDisabled(): Promise<boolean>; isChecked(): Promise<boolean>; count(): Promise<number> };
 type Page = { setDefaultTimeout(value: number): void; on(event: string, handler: (error: Error) => void): void; setContent(html: string): Promise<void>; addScriptTag(input: { content: string }): Promise<void>; getByLabel(name: string | RegExp): Locator; getByRole(role: string, input?: { name: string | RegExp; exact?: boolean }): Locator; evaluate<T>(fn: () => T): Promise<T>; waitForFunction(fn: () => boolean): Promise<void>; close(): Promise<void> };
 type Browser = { newPage(options?: unknown): Promise<Page>; close(): Promise<void> };

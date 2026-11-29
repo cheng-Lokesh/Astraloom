@@ -1,3 +1,4 @@
+import { canonicalRelationshipValue } from "./relationship-contracts";
 import { z } from "zod";
 import { digitalLifeSafeText } from "@/lib/digital-life/model";
 import type { WorldStateV2 } from "@/lib/v2/agent-world/types";
@@ -58,7 +59,7 @@ export function projectDefaultPlanning(planningInput: unknown, entries: Array<{ 
         const trigger = resolveRelationshipTrigger(planning.relationshipResponse, entry.finalWorld, namespace, comparison.worldBinding.worldNamespace, occurredAt, comparison.worldBinding.simulationStartAt, planning.maxTicks);
         const assumption = entry.finalWorld.realityBoundarySnapshot.assumptionLedger.assumptions.find(item => item.category === RELATIONSHIP_ASSUMPTION_CATEGORY);
         const expectedAssumption = createRelationshipAssumption(planning.relationshipResponse);
-        if (!trigger || !assumption || assumption.statement !== expectedAssumption.statement || JSON.stringify(assumption.parameterRange) !== JSON.stringify(expectedAssumption.parameterRange)
+        if (!trigger || !assumption || assumption.statement !== expectedAssumption.statement || canonicalRelationshipValue(assumption.parameterRange) !== canonicalRelationshipValue(expectedAssumption.parameterRange)
           || assumption.subjectType !== "self" || assumption.epistemicStatus !== "confirmed_for_simulation" || assumption.confirmationStatus !== "confirmed"
           || assumption.supportingRealEvidenceIds.length || assumption.contradictingRealEvidenceIds.length) throw new Error("invalid_relationship_event_trace");
         const consumed = entry.finalWorld.worldEvents.some(event => Date.parse(event.createdAt) < Date.parse(occurredAt) && event.proposalId.startsWith(`${prefix}_`) && event.operation.actionType === "allocate_resource" && event.operation.resourceId === comparison.resourceId && event.causalAssumptionIds.includes(assumption.id) && event.priorWorldEventIds.includes(trigger.response.id));

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { LanguageProvider } from "@/components/language-provider";
+import { ProductWorkspaceProvider } from "@/lib/product-workspace/store";
 import { BRAND_NAME, PRODUCT_DESCRIPTOR, TAGLINE } from "@/lib/brand";
 import "@xyflow/react/dist/style.css";
 import "./globals.css";
-import "./reality-hero.css";
-import "./interactive-observatory-hero.css";
-import "./cinematic-command-hero.css";
-import "./portfolio-inspired-landing.css";
-import "./portfolio-app-theme.css";
+import "./tokens.css";
+import "./astral-foundation.css";
+import "./astral-plates.css";
+import "./formal-hero.css";
 
 const hankenGrotesk = localFont({
   src: "./fonts/hanken-grotesk/HankenGrotesk-Variable.ttf",
@@ -46,11 +46,13 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="zh-CN"
       className={`${hankenGrotesk.variable} ${marcellus.variable} ${jetBrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <ProductWorkspaceProvider>{children}</ProductWorkspaceProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

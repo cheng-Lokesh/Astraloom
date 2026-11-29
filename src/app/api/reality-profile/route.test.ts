@@ -26,7 +26,7 @@ describe("/api/reality-profile", () => {
   });
 
   it("rejects anonymous reads and writes", async () => {
-    expect((await GET()).status).toBe(401);
+    expect((await GET(new Request("http://localhost/api/reality-profile"))).status).toBe(401);
     expect((await PUT(new Request("http://localhost/api/reality-profile", { method: "PUT", body: "{}" }))).status).toBe(401);
   });
 
@@ -47,7 +47,7 @@ describe("/api/reality-profile", () => {
       { data: row, error: null },
     ]);
 
-    const response = await GET();
+    const response = await GET(new Request("http://localhost/api/reality-profile"));
     const body = await response.json();
 
     expect(response.status).toBe(200);

@@ -167,7 +167,7 @@ begin
  select coalesce(max(revision),0) into latest_revision from public.digital_life_model_drafts where user_id=owner_id;
  if new.parent_revision<>latest_revision or new.revision<>latest_revision+1 then raise exception using errcode='P0001',message='revision_conflict'; end if;
  source:=case when body->>'version'='digital-life-model-draft-v2' then public.digital_life_model_draft_source_v2() else public.digital_life_model_draft_source_v1() end;
- if source is null or body->'sourceContext' is distinct from case when body->>'version'='digital-life-model-draft-v2' then public.digital_life_model_draft_safe_context_v2(source) else public.digital_life_model_draft_safe_context_v1(source) end
+ if source is null or body->'sourceContext' is distinct from (case when body->>'version'='digital-life-model-draft-v2' then public.digital_life_model_draft_safe_context_v2(source) else public.digital_life_model_draft_safe_context_v1(source) end)
   or new.seed_context_id::text is distinct from source#>>'{seed_contexts,id}' then raise exception using errcode='P0001',message='model_source_stale'; end if;
  if (case when body->>'version'='digital-life-model-draft-v2' then public.formal_environment_rules_valid_v2(source,public.digital_life_draft_confirmed_shape_v2(body->'draftRules'),(body->>'horizonDays')::integer) else public.digital_life_model_draft_rules_valid_v1(source,body->'draftRules',(body->>'horizonDays')::integer) end) is not true then raise exception using errcode='P0001',message='invalid_request'; end if;
  return new;
@@ -251,7 +251,7 @@ begin
   if jsonb_typeof(item) is distinct from 'object' or (select count(*) from jsonb_object_keys(item))<>6
    or not (item ?& array['key','category','label','value','classification','evidenceSummary'])
    or jsonb_typeof(item->'key') is distinct from 'string' or item->>'key' !~ '^(pressure|external-variable)-[1-8]$'
-   or item->>'category' is distinct from case when item->>'key' like 'pressure-%' then 'pressure' else 'external_variable' end
+   or item->>'category' is distinct from (case when item->>'key' like 'pressure-%' then 'pressure' else 'external_variable' end)
    or jsonb_typeof(item->'classification') is distinct from 'string' or item->>'classification' not in ('fact','assumption')
    or public.digital_life_model_draft_visible_text_valid_v1(item->>'label',240) is not true
    or public.digital_life_model_draft_visible_text_valid_v1(item->>'value',240) is not true
@@ -299,7 +299,7 @@ begin
  select 'person-'||ord::text into core_key from jsonb_array_elements(p_source->'agent_profiles') with ordinality t(a,ord) where a->>'agent_type'='user_core';
  for a in select value from jsonb_array_elements(p_rules->'actions') where value#>>'{operation,actionType}'='update_external_variable' loop
   select value into variable from jsonb_array_elements(public.digital_life_model_draft_safe_context_v2(p_source)#>'{modelContext,variables}') where value->'key'=a#>'{operation,variableKey}';
-  if variable is null or a->>'actorKey' is distinct from case when a->>'pathKey'='main' then core_key else a->>'pathKey' end
+  if variable is null or a->>'actorKey' is distinct from (case when a->>'pathKey'='main' then core_key else a->>'pathKey' end)
    or variable->'value' is not distinct from a#>'{operation,value}' then return false; end if;
  end loop;
  return true;
@@ -569,10 +569,10 @@ begin
   role:=actor->>'role'; active_self:=case when item->>'pathKey'='main' then core_key else item->>'pathKey' end;
   if item->>'pathKey'<>'main' and not exists(select 1 from jsonb_array_elements(p_rules->'strategies') where value->>'participantKey'=item->>'pathKey') then return false; end if;
   if role in ('user_core','user_variant') and item->>'actorKey'<>active_self then return false; end if;
-  if (select count(*) from jsonb_array_elements(p_rules->'actions') where value->>'pathKey'=item->>'pathKey')>case when p_horizon=30 then 3 else 6 end then return false; end if;
+  if (select count(*) from jsonb_array_elements(p_rules->'actions') where value->>'pathKey'=item->>'pathKey')>(case when p_horizon=30 then 3 else 6 end) then return false; end if;
   previous:=null;
   if item#>>'{when,kind}'='at_tick' then
-   if (item#>>'{when,tickIndex}')::numeric>=case when p_horizon=30 then 3 else 6 end then return false; end if;
+   if (item#>>'{when,tickIndex}')::numeric>=(case when p_horizon=30 then 3 else 6 end) then return false; end if;
   else
    previous:=seen->(item#>>'{when,ruleKey}');
    if previous is null or previous->>'pathKey' is distinct from item->>'pathKey' then return false; end if;

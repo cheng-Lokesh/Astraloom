@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -45,8 +46,8 @@ it("distinguishes the separately authorized initial planning hypothesis from the
   expect(html.includes("不是整个框架与人物关系的融合")).toBe(true);
 });
 
-const runtime = process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
-const executablePath = process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const runtime = process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules");
+const executablePath = testBrowserExecutable;
 type Page = { setContent(value: string): Promise<void>; addScriptTag(value: { content: string }): Promise<void>; waitForFunction(fn: () => boolean): Promise<void>; evaluate<T>(fn: () => T): Promise<T> };
 it.skipIf(!existsSync(path.join(runtime, "playwright")) || !existsSync(executablePath))("real result page reads the async Run projection only, keeping an older frozen period", async () => {
   const projection = { participants: [], relationships: [], facts: [], assumptions: [], steps: [], claims: [], realityProfile: { status: "not_recorded", revision: null, facts: [], assumptions: [], unknowns: [], structuredResources: [], structuredConstraints: [], worldVariables: [] }, resourceChanges: [], symbolicLens: attached };

@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { build } from "vite";
@@ -11,16 +12,22 @@ type Locator = { waitFor(): Promise<void>; count(): Promise<number>; click(): Pr
 type Page = { getByRole(role: string, options?: { name: string | RegExp; exact?: boolean }): Locator; getByText(label: string, options?: { exact: boolean }): Locator; getByLabel(label: string | RegExp): Locator; locator(selector: string): Locator; goto(url: string): Promise<unknown>; reload(): Promise<unknown>; addScriptTag(input: { content: string }): Promise<unknown>; waitForFunction(fn: () => unknown): Promise<unknown>; evaluate(fn: () => unknown): Promise<unknown>; on(event: string, fn: (arg: { accept(): Promise<void> }) => void): void };
 type State = { requests: string[]; mode: string; body: { idempotency_key: string; request: LifeClimateB3Request } | null; result: unknown; engineError?: string };
 let bundlePromise: Promise<string> | undefined;
+let fixtureCss = "";
 async function bundle() {
   bundlePromise ??= (async () => {
-    const fixture = "import React from 'react';import{createRoot}from'react-dom/client';import{B3Client}from'@/components/life-climate/b3/b3-client';globalThis.React=React;createRoot(document.getElementById('root')).render(React.createElement(B3Client));";
+    const fixture = "import React from 'react';import '@/app/globals.css';import{createRoot}from'react-dom/client';import{B3Client}from'@/components/life-climate/b3/b3-client';globalThis.React=React;createRoot(document.getElementById('root')).render(React.createElement(B3Client));";
     const built = await build({ configFile: false, logLevel: "silent", resolve: { alias: { "@": path.join(process.cwd(), "src"), "next/link": "virtual:link" } }, plugins: [{ name: "b3-full-journey", resolveId(id) { if (id.startsWith("virtual:")) return `\0${id}`; }, load(id) { if (id === "\0virtual:fixture") return fixture; if (id === "\0virtual:link") return "import React from'react';export default function Link(p){return React.createElement('a',p)}"; } }], build: { write: false, minify: false, rollupOptions: { input: "virtual:fixture", output: { format: "iife" } } } });
-    return ((Array.isArray(built) ? built[0] : built) as { output: { type: string; code: string }[] }).output.find(item => item.type === "chunk")!.code;
+    const result = Array.isArray(built) ? built[0] : built;
+    if (!("output" in result)) throw new Error("Expected a completed fixture build, not a watcher");
+    fixtureCss = result.output.flatMap(item => item.type === "asset" && item.fileName.endsWith(".css") ? [String(item.source)] : []).join("\n");
+    const entry = result.output.find(item => item.type === "chunk");
+    if (!entry) throw new Error("Fixture build did not produce a JavaScript chunk");
+    return entry.code;
   })(); return bundlePromise;
 }
 async function mounted(width: number, action: (page: Page, state: State) => Promise<void>, emptyResources = false) {
-  const { chromium } = createRequire(import.meta.url)("C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
-  const browser = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+  const { chromium } = createRequire(import.meta.url)("playwright");
+  const browser = await chromium.launch({ executablePath: testBrowserExecutable, headless: true });
   const defaultSource = sourceFixture();
   const source = emptyResources ? sourceFixture({ ...defaultSource.view.profile, worldInputs: { version: 1, resources: [], constraints: [] } }) : defaultSource;
   const state: State = { requests: [], mode: "success", body: null, result: null };
@@ -30,7 +37,7 @@ async function mounted(width: number, action: (page: Page, state: State) => Prom
     await page.route("https://b3.test/**", async (route: { request(): { url(): string; method(): string; postData(): string }; fulfill(input: { status?: number; contentType: string; body: string }): Promise<void>; abort(): Promise<void> }) => {
       const url = new URL(route.request().url());
       const ok = async (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-      if (!url.pathname.startsWith("/api/")) return route.fulfill({ contentType: "text/html", body: '<html><body><div id="root"></div></body></html>' });
+      if (!url.pathname.startsWith("/api/")) return route.fulfill({ contentType: "text/html", body: `<html lang="zh-CN"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${fixtureCss}\nbody{margin:0;background:var(--background);color:var(--text-primary)}#root{padding:24px}</style></head><body><div id="root"></div></body></html>` });
       if (url.pathname.endsWith("/source")) return ok({ ok: true, source: { view: source.view, sourceContext: source.sourceContext, symbolic: null } });
       if (url.pathname.endsWith("/intents")) {
         const intent = state.body ? { id: "10000000-0000-4000-8000-000000000001", created_at: "2026-10-20T00:00:00Z", status: state.result ? "completed" : "pending", originalBody: state.body, receipt: state.result ? { status: "completed", run: state.result } : null } : null;
@@ -57,12 +64,14 @@ async function mounted(width: number, action: (page: Page, state: State) => Prom
       }
       return ok({ ok: true, items: state.result ? [state.result] : [] });
     });
-    await page.goto("https://b3.test/"); await page.addScriptTag({ content: await bundle() });
-    await page.getByRole("heading", { name: "核对完整十四维起点", exact: true }).waitFor();
+    const script = await bundle();
+    await page.goto("https://b3.test/"); await page.addScriptTag({ content: script });
+    await page.getByRole("heading", { name: "多领域人生结构对照", exact: true }).waitFor();
     await action(page, state);
   } finally { await browser.close(); }
 }
 async function flow(page: Page, label = "必要生活支出", predecessor?: string) {
+  await page.getByRole("button", { name: "3 编辑路径条件", exact: true }).click();
   await page.getByLabel("条件类型").selectOption("recurring_resource_flow");
   await page.getByLabel("适用路径").selectOption("common");
   await page.getByLabel("这项条件的名称").fill(label);
@@ -73,9 +82,157 @@ async function flow(page: Page, label = "必要生活支出", predecessor?: stri
     await page.getByLabel("前提已执行条件").selectOption({ label: predecessor });
   }
   await page.getByRole("button", { name: "添加这项条件", exact: true }).click();
+  await page.getByRole("button", { name: "4 确认运行", exact: true }).click();
 }
-async function confirm(page: Page) { for (const check of await page.getByRole("checkbox").all()) await check.check(); }
+async function confirm(page: Page) {
+  await page.getByRole("button", { name: "2 核对来源", exact: true }).click();
+  for (const check of await page.getByRole("checkbox").all()) await check.check();
+  await page.getByRole("button", { name: "4 确认运行", exact: true }).click();
+  for (const check of await page.getByRole("checkbox").all()) await check.check();
+}
+async function prepareRelocation(page: Page, stage = 1) {
+  await page.getByRole("button", { name: "3 编辑路径条件", exact: true }).click();
+  await page.getByLabel("条件类型").selectOption("relocation");
+  await page.getByLabel("适用路径").selectOption("common");
+  await page.getByLabel("这项条件的名称").fill("搬到新城市");
+  if (stage !== 1) await page.getByRole("checkbox", { name: `第 ${stage} 季度`, exact: true }).check();
+  await page.getByLabel("变化涉及的已保存资料").selectOption("lifeModelDomains.environment.1");
+  await page.getByLabel("明确设定的新状态（留空为未知）").fill("新城市");
+  await page.getByLabel("支付迁居成本的预算").selectOption("cash");
+  await page.getByLabel("迁居一次成本").fill("1000");
+  await page.getByText("阶段前提（结构变化必须设置）", { exact: true }).click();
+}
+
+describe("B3 prerequisite authoring guidance", () => {
+  it("allows a later-phase prerequisite from a previous stage and saves normally", async () => {
+    await mounted(1280, async (page, state) => {
+      await flow(page, "共同季度支出"); await prepareRelocation(page, 2);
+      await page.getByLabel("前提已执行条件").selectOption({ label: "共同季度支出" });
+      await page.getByRole("button", { name: "添加这项条件", exact: true }).click();
+      await confirm(page); await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).click();
+      await page.getByRole("region", { name: "已保存的多领域对照", exact: true }).waitFor();
+      expect(state.requests).toHaveLength(1); expect(state.engineError).toBeUndefined();
+    });
+  }, 40_000);
+  it("catches a dependent rule after its predecessor is edited to a later stage", async () => {
+    await mounted(1280, async (page, state) => {
+      await flow(page, "先支出"); await flow(page, "后支出", "先支出");
+      await (await page.getByRole("button", { name: "修改这项条件", exact: true }).all())[0].click();
+      await page.getByRole("checkbox", { name: "第 1 季度", exact: true }).click();
+      await page.getByRole("checkbox", { name: "第 2 季度", exact: true }).check();
+      await page.getByLabel("第 2 季度的明确数量").fill("100");
+      await page.getByRole("button", { name: "添加这项条件", exact: true }).click();
+      await confirm(page); await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).click();
+      expect((await page.getByRole("status").allTextContents()).join(" ")).toMatch(/后支出.*先支出.*第 1 季度.*顺序/);
+      expect(state.requests).toHaveLength(0);
+      expect(await page.getByLabel("选择 1 名称").isDisabled()).toBe(false);
+    });
+  }, 40_000);
+  it("does not offer a same-stage recurring flow as an earlier relocation prerequisite", async () => {
+    await mounted(1280, async page => {
+      await flow(page, "共同季度支出");
+      await prepareRelocation(page);
+      expect(await page.locator('select[aria-label="前提已执行条件"] option').allTextContents()).not.toContain("共同季度支出");
+    });
+  }, 40_000);
+  it("preserves a selected prerequisite and explains the invalid stage before adding", async () => {
+    await mounted(375, async (page, state) => {
+      await flow(page, "共同季度支出");
+      await prepareRelocation(page, 2);
+      await page.getByLabel("前提已执行条件").selectOption({ label: "共同季度支出" });
+      const selected = await page.getByLabel("前提已执行条件").inputValue();
+      await page.getByRole("checkbox", { name: "第 1 季度", exact: true }).check();
+      await page.getByRole("button", { name: "添加这项条件", exact: true }).click();
+      expect(await page.getByRole("checkbox", { name: "确认规则：搬到新城市", exact: true }).count()).toBe(0);
+      expect(await page.getByLabel("前提已执行条件").inputValue()).toBe(selected);
+      expect((await page.getByRole("status").allTextContents()).join(" ")).toMatch(/搬到新城市.*共同季度支出.*第 1 季度.*顺序|共同季度支出.*搬到新城市.*第 1 季度.*顺序/);
+      expect(state.requests).toHaveLength(0);
+    });
+  }, 40_000);
+  it("catches a reordered dependency before generating a key or posting", async () => {
+    await mounted(1280, async (page, state) => {
+      await flow(page, "先支出"); await flow(page, "后支出", "先支出");
+      await page.getByRole("button", { name: "提前此条件顺序", exact: true }).click();
+      await confirm(page);
+      await page.evaluate(() => {
+        const original = crypto.randomUUID.bind(crypto);
+        Object.assign(window, { prerequisiteKeys: 0 });
+        crypto.randomUUID = () => { Object.assign(window, { prerequisiteKeys: (window as unknown as { prerequisiteKeys: number }).prerequisiteKeys + 1 }); return original() as `${string}-${string}-${string}-${string}-${string}`; };
+      });
+      await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).click();
+      await page.waitForFunction(() => /前提|原请求仍|对照已保存/.test(document.querySelector('[role="status"]')?.textContent ?? ""));
+      expect(state.requests).toHaveLength(0);
+      expect(await page.evaluate(() => (window as unknown as { prerequisiteKeys: number }).prerequisiteKeys)).toBe(0);
+      expect((await page.getByRole("status").allTextContents()).join(" ")).toMatch(/后支出.*先支出.*第 1 季度.*顺序|先支出.*后支出.*第 1 季度.*顺序/);
+      expect(await page.getByLabel("选择 1 名称").isDisabled()).toBe(false);
+    });
+  }, 40_000);
+});
+
 describe("B3 human form and server-intent recovery in mounted Chrome", () => {
+  it("blocks confirmation while an independent resource is unfinished and preserves it across steps", async () => {
+    await mounted(375, async (page, state) => {
+      await flow(page); await confirm(page);
+      await page.getByRole("button", { name: "3 编辑路径条件", exact: true }).click();
+      await page.getByText("声明独立资源", { exact: true }).click();
+      await page.getByLabel("独立资源名称").fill("尚未加入的新资源");
+      await page.getByRole("button", { name: "4 确认运行", exact: true }).click();
+      expect(await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).isDisabled()).toBe(true);
+      expect(await page.getByText("还有未加入的资源或条件修改。请返回“编辑路径条件”，加入内容或放弃这份未加入的修改。", { exact: true }).count()).toBe(1);
+      await confirm(page);
+      expect(await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).isDisabled()).toBe(true);
+      await page.getByRole("button", { name: "3 编辑路径条件", exact: true }).click();
+      expect(await page.getByLabel("独立资源名称").inputValue()).toBe("尚未加入的新资源");
+      await page.getByRole("button", { name: "放弃未加入的资源", exact: true }).click();
+      expect(await page.getByLabel("独立资源名称").inputValue()).toBe("");
+      await page.getByRole("button", { name: "4 确认运行", exact: true }).click();
+      expect(await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).isDisabled()).toBe(true);
+      await confirm(page);
+      expect(await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).isDisabled()).toBe(false);
+      expect(state.requests).toHaveLength(0);
+    });
+  }, 40_000);
+  it("opens same-path evidence and returns keyboard focus to the original explanation", async () => {
+    await mounted(375, async page => {
+      await flow(page); await confirm(page);
+      await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).click();
+      await page.getByRole("navigation", { name: "结果内容", exact: true }).waitFor();
+      await page.getByRole("button", { name: "事件依据", exact: true }).click();
+      await (await page.getByRole("link", { name: "查看依据事件 1", exact: true }).all())[0].click();
+      await page.getByRole("button", { name: "返回刚才的依据位置", exact: true }).click();
+      await page.waitForFunction(() => document.activeElement?.textContent === "查看依据事件 1");
+      expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("查看依据事件 1");
+      await page.getByRole("button", { name: "冻结来源", exact: true }).click();
+      expect(await page.getByRole("heading", { name: "这次结果使用的冻结来源", exact: true }).count()).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+  }, 40_000);
+  it("keeps one editable draft across five steps and revokes old confirmation after changing a path", async () => {
+    await mounted(375, async (page, state) => {
+      await page.getByRole("navigation", { name: "长期对照步骤", exact: true }).waitFor();
+      expect(await page.getByRole("heading", { name: "核对完整十四维起点", exact: true }).count()).toBe(0);
+      await flow(page); await confirm(page);
+      expect(await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).isDisabled()).toBe(false);
+      await page.getByRole("button", { name: "3 编辑路径条件", exact: true }).click();
+      await page.getByLabel("选择 1 名称").fill("稍后调整生活安排");
+      await page.getByRole("button", { name: "4 确认运行", exact: true }).click();
+      expect(await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).isDisabled()).toBe(true);
+      expect(await page.getByRole("checkbox", { name: "确认路径：稍后调整生活安排", exact: true }).count()).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      expect(await page.evaluate(() => [...document.querySelectorAll('nav[aria-label="长期对照步骤"] button')].every(button => button.getBoundingClientRect().height >= 44))).toBe(true);
+      await confirm(page);
+      await page.getByRole("button", { name: "3 编辑路径条件", exact: true }).click();
+      await page.getByText("声明独立资源", { exact: true }).click();
+      await page.getByLabel("独立资源名称").fill("独立备用金");
+      await page.getByLabel("独立资源单位").fill("元");
+      await page.getByLabel("独立资源下界").fill("0");
+      await page.getByLabel("独立资源上界").fill("1000");
+      await page.getByRole("button", { name: "加入独立资源", exact: true }).click();
+      await page.getByRole("button", { name: "4 确认运行", exact: true }).click();
+      expect(await page.evaluate(() => [...document.querySelectorAll<HTMLLabelElement>("label")].find(label => label.textContent?.startsWith("确认对照："))?.querySelector<HTMLInputElement>("input")?.checked)).toBe(false);
+      expect(state.requests).toHaveLength(0);
+    });
+  }, 40_000);
   it("submits valid consecutive rule order after deleting a middle rule and adding another", async () => {
     await mounted(1280, async (page, state) => {
       page.on("dialog", dialog => { void dialog.accept(); });
@@ -96,6 +253,7 @@ describe("B3 human form and server-intent recovery in mounted Chrome", () => {
       page.on("dialog", dialog => { void dialog.accept(); });
       await flow(page);
       await page.getByRole("button", { name: "修改这项条件", exact: true }).click();
+      await page.getByRole("button", { name: "2 核对来源", exact: true }).click();
       await page.getByRole("button", { name: "重新读取当前资料", exact: true }).click();
       await page.getByRole("heading", { name: "核对完整十四维起点", exact: true }).waitFor();
       await flow(page, "刷新后新支出");
@@ -138,12 +296,21 @@ describe("B3 human form and server-intent recovery in mounted Chrome", () => {
   }, 40_000);
   it("freezes an unknown request and restores the exact server-registered body after navigation", async () => {
     await mounted(375, async (page, state) => {
-      state.mode = "network"; await flow(page); await confirm(page);
+      state.mode = "network"; await flow(page);
+      await page.getByRole("button", { name: "3 编辑路径条件", exact: true }).click();
+      await page.getByLabel("选择 1 名称").fill("已确认定制路径");
+      await confirm(page);
       await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).click();
       await page.getByRole("button", { name: "精确重试原请求", exact: true }).waitFor();
       expect(await page.getByLabel("选择 1 名称").isDisabled()).toBe(true);
       await page.reload(); await page.addScriptTag({ content: await bundle() });
       await page.getByRole("button", { name: "精确重试原请求", exact: true }).waitFor();
+      const recoveredSummary = (await page.getByRole("region", { name: "已锁定原请求摘要", exact: true }).allTextContents()).join(" ");
+      expect(recoveredSummary).toContain("已确认定制路径");
+      expect(recoveredSummary).toContain("1 条规则");
+      expect(recoveredSummary).toContain("必要生活支出");
+      expect(await page.getByRole("region", { name: "本次对照确认摘要", exact: true }).count()).toBe(0);
+      expect(await page.getByRole("button", { name: "3 编辑路径条件", exact: true }).isDisabled()).toBe(true);
       state.mode = "unauthorized";
       await page.getByRole("button", { name: "精确重试原请求", exact: true }).click();
       await page.getByRole("button", { name: "精确重试原请求", exact: true }).waitFor();
@@ -158,8 +325,11 @@ describe("B3 human form and server-intent recovery in mounted Chrome", () => {
   it("clears quarterly flows and confirmations when changing to yearly units", async () => {
     await mounted(1280, async page => {
       await flow(page); await confirm(page); page.on("dialog", dialog => { void dialog.accept(); });
+      await page.getByRole("button", { name: "1 配置时间", exact: true }).click();
       await page.getByLabel("推演时间范围").selectOption("3_years");
+      await page.getByRole("button", { name: "2 核对来源", exact: true }).click();
       await page.getByRole("heading", { name: "核对完整十四维起点", exact: true }).waitFor();
+      await page.getByRole("button", { name: "4 确认运行", exact: true }).click();
       expect(await page.getByRole("checkbox", { name: /^确认假设/ }).count()).toBe(0);
       expect(await page.getByRole("button", { name: "登记并保存多领域对照", exact: true }).isDisabled()).toBe(true);
     });
@@ -189,6 +359,7 @@ describe("B3 human form and server-intent recovery in mounted Chrome", () => {
   }, 40_000);
   it("can start with no Profile resources using a separately confirmed resource quantity", async () => {
     await mounted(375, async (page, state) => {
+      await page.getByRole("button", { name: "3 编辑路径条件", exact: true }).click();
       await page.getByText("声明独立资源", { exact: true }).click();
       await page.getByLabel("独立资源名称").fill("新储备"); await page.getByLabel("独立资源单位").fill("元");
       await page.getByLabel("独立资源下界").fill("0"); await page.getByLabel("独立资源上界").fill("1000");

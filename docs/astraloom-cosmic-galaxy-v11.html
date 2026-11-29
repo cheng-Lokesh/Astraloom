@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astraloom — 星系宇宙旗舰产品原型 V11</title>
+  <style>
+    @font-face {
+      font-family: "Hanken Grotesk Local";
+      src: url("../src/app/fonts/hanken-grotesk/HankenGrotesk-Variable.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Marcellus Local";
+      src: url("../src/app/fonts/marcellus/Marcellus-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "JetBrains Mono Local";
+      src: url("../src/app/fonts/jetbrains-mono/JetBrainsMono-Variable.ttf") format("truetype");
+      font-weight: 100 800;
+      font-display: swap;
+    }
+
+    :root {
+      /* === 深空宇宙星系色谱（哈勃 / 韦伯星云光感 + 原图宇宙气质） === */
+      --void: #03050F;
+      --deep-cosmos: #070B1E;
+      --glass-card: rgba(10, 15, 34, 0.62);
+      --glass-card-hover: rgba(15, 22, 48, 0.76);
+      --glass-strong: rgba(8, 12, 28, 0.82);
+
+      /* 星系光谱：星蓝、星云紫、超新星耀金、玫瑰星尘、极光青翠 */
+      --nebula-blue: #6EA8FF;
+      --nebula-sapphire: #3B6FD4;
+      --nebula-violet: #A78BFA;
+      --nebula-rose: #E58BC4;
+      --star-gold: #FFD88A;
+      --star-amber: #FF9F5A;
+      --aurora-jade: #6EE7C2;
+
+      /* 极高清晰度星光文字阶梯（100% 锐利可读） */
+      --text-white: #FFFFFF;
+      --text-primary: #F2F5FC;
+      --text-secondary: #C5D0E6;
+      --text-muted: #8E9DBD;
+
+      --border-soft: rgba(186, 208, 255, 0.14);
+      --border-mid: rgba(186, 208, 255, 0.24);
+
+      --font-sans: "Hanken Grotesk Local", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      --font-brand: "Marcellus Local", Georgia, serif;
+      --font-mono: "JetBrains Mono Local", ui-monospace, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--void);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    button, input, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: 0; padding: 0; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--nebula-blue); outline-offset: 2px; }
+
+    /* ============================================================
+       宇宙星系穹顶背景（原图 + 韦伯星云多层光晕 + 实时动态星海）
+       ============================================================ */
+    .cosmos-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: var(--void);
+    }
+    .cosmos-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 38%;
+      opacity: 0.42;
+      filter: saturate(1.12) contrast(1.08);
+      transition: opacity 420ms var(--ease);
+    }
+    .cosmos-stage.dimmed img { opacity: 0.24; }
+
+    /* 宇宙多星系星云光晕：猎户星蓝 + 仙女紫云 + 核心耀金 + 玫瑰星尘 */
+    .galaxy-nebula {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 58% 42% at 16% 18%, rgba(69, 128, 255, 0.28) 0%, transparent 66%),
+        radial-gradient(ellipse 52% 40% at 86% 22%, rgba(167, 139, 250, 0.26) 0%, transparent 64%),
+        radial-gradient(ellipse 46% 36% at 50% 10%, rgba(255, 206, 122, 0.20) 0%, transparent 60%),
+        radial-gradient(ellipse 48% 38% at 78% 76%, rgba(229, 139, 196, 0.14) 0%, transparent 68%),
+        radial-gradient(ellipse 52% 42% at 22% 82%, rgba(110, 231, 194, 0.10) 0%, transparent 68%),
+        linear-gradient(180deg, rgba(3, 5, 15, 0.56) 0%, rgba(3, 5, 15, 0.34) 32%, rgba(3, 5, 15, 0.82) 78%, rgba(3, 5, 15, 0.96) 100%);
+    }
+    #galaxy-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.9;
+    }
+
+    /* ============================================================
+       悬浮星光顶栏（通透、精致、现代旗舰产品感）
+       ============================================================ */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 66px;
+      padding: 0 clamp(20px, 4vw, 48px);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      background: rgba(5, 8, 22, 0.58);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border-bottom: 1px solid rgba(186, 208, 255, 0.12);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      width: fit-content;
+    }
+    .brand-orb {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 224, 158, 0.35), rgba(110, 168, 255, 0.18) 55%, rgba(167, 139, 250, 0.12));
+      border: 1px solid rgba(255, 224, 158, 0.45);
+      box-shadow: 0 0 18px rgba(110, 168, 255, 0.35), 0 0 8px rgba(255, 216, 138, 0.3);
+      color: #FFFFFF;
+    }
+    .brand-name {
+      font-family: var(--font-brand);
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      color: var(--text-white);
+      text-shadow: 0 0 20px rgba(168, 198, 255, 0.35);
+    }
+
+    .nav-shell {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(12, 18, 42, 0.56);
+      border: 1px solid rgba(186, 208, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .nav-pill {
+      height: 34px;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 200ms var(--ease);
+    }
+    .nav-pill:hover { color: var(--text-white); }
+    .nav-pill.active {
+      color: var(--text-white);
+      background: linear-gradient(135deg, rgba(110, 168, 255, 0.24), rgba(167, 139, 250, 0.22));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 16px rgba(110, 168, 255, 0.2);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .cmd-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(12, 18, 42, 0.55);
+      border: 1px solid rgba(186, 208, 255, 0.16);
+      font-size: 13px;
+      color: var(--text-secondary);
+      transition: all 180ms var(--ease);
+    }
+    .cmd-btn:hover {
+      border-color: rgba(186, 208, 255, 0.34);
+      color: var(--text-white);
+      background: rgba(20, 30, 66, 0.7);
+    }
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #3B6FD4, #7C5CE6);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 0 16px rgba(110, 168, 255, 0.3);
+    }
+
+    /* ============================================================
+       主舞台
+       ============================================================ */
+    .stage {
+      position: relative;
+      z-index: 10;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 46px clamp(20px, 4vw, 40px) 96px;
+    }
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 280ms var(--ease); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       HERO — 星渊观测仪焦点 + 锐利纯白文字
+       ============================================================ */
+    .hero {
+      text-align: center;
+      max-width: 740px;
+      margin: 0 auto 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .galaxy-crest {
+      width: 68px;
+      height: 68px;
+      margin-bottom: 14px;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+    .galaxy-crest svg {
+      width: 68px;
+      height: 68px;
+      overflow: visible;
+      filter: drop-shadow(0 0 18px rgba(110, 168, 255, 0.45)) drop-shadow(0 0 10px rgba(255, 216, 138, 0.35));
+    }
+    .orbit-spin { transform-origin: 34px 34px; animation: spinSlow 24s linear infinite; }
+    .orbit-spin-rev { transform-origin: 34px 34px; animation: spinSlow 18s linear infinite reverse; }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(12, 18, 42, 0.68);
+      border: 1px solid rgba(168, 198, 255, 0.24);
+      backdrop-filter: blur(12px);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #DCE8FF;
+      letter-spacing: 0.04em;
+    }
+    .hero-eyebrow .star { color: var(--star-gold); }
+
+    .hero-title {
+      margin: 18px 0 0;
+      font-size: clamp(32px, 4.5vw, 48px);
+      font-weight: 600;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--text-white);
+      text-shadow: 0 4px 30px rgba(3, 5, 15, 0.85), 0 0 40px rgba(110, 168, 255, 0.22);
+    }
+    .hero-sub {
+      margin: 14px auto 0;
+      max-width: 560px;
+      font-size: 15.5px;
+      line-height: 1.72;
+      color: var(--text-secondary);
+      text-shadow: 0 2px 16px rgba(3, 5, 15, 0.85);
+    }
+
+    /* ============================================================
+       星系光谱边框推演输入舱（Cosmic Prism Composer）
+       ============================================================ */
+    .composer-shell {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 1.5px;
+      border-radius: 20px;
+      /* 真实星系光谱边框：星蓝 → 耀金星核 → 仙女紫云 → 玫瑰星尘 */
+      background: linear-gradient(
+        125deg,
+        rgba(110, 168, 255, 0.68) 0%,
+        rgba(255, 216, 138, 0.72) 34%,
+        rgba(167, 139, 250, 0.62) 68%,
+        rgba(229, 139, 196, 0.48) 100%
+      );
+      box-shadow:
+        0 28px 80px rgba(2, 4, 14, 0.82),
+        0 0 56px rgba(110, 168, 255, 0.16),
+        0 0 32px rgba(167, 139, 250, 0.12);
+      transition: box-shadow 260ms var(--ease), transform 260ms var(--ease);
+    }
+    .composer-shell:focus-within {
+      box-shadow:
+        0 30px 90px rgba(2, 4, 14, 0.88),
+        0 0 72px rgba(110, 168, 255, 0.26),
+        0 0 42px rgba(255, 216, 138, 0.20);
+    }
+    .composer-inner {
+      border-radius: 18.5px;
+      background:
+        radial-gradient(ellipse 60% 45% at 20% 0%, rgba(110, 168, 255, 0.10), transparent 65%),
+        radial-gradient(ellipse 50% 45% at 85% 0%, rgba(167, 139, 250, 0.10), transparent 65%),
+        rgba(8, 12, 28, 0.86);
+      backdrop-filter: blur(28px) saturate(150%);
+      -webkit-backdrop-filter: blur(28px) saturate(150%);
+      padding: 22px 24px 16px;
+    }
+    .composer-inner textarea {
+      width: 100%;
+      min-height: 92px;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text-white);
+    }
+    .composer-inner textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .composer-bar {
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(186, 208, 255, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .composer-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(186, 208, 255, 0.14);
+    }
+    .seg button {
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 180ms var(--ease);
+    }
+    .seg button.active {
+      background: linear-gradient(135deg, rgba(110, 168, 255, 0.28), rgba(167, 139, 250, 0.24));
+      color: var(--text-white);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .ghost-chip {
+      height: 38px;
+      padding: 0 13px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border: 1px solid rgba(186, 208, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      transition: all 180ms var(--ease);
+    }
+    .ghost-chip:hover {
+      border-color: rgba(186, 208, 255, 0.34);
+      color: var(--text-white);
+      background: rgba(110, 168, 255, 0.12);
+    }
+
+    /* === 超新星耀光主按钮（星蓝 × 紫云 × 耀金折射高光，彻底告别土金色） === */
+    .btn-cosmos {
+      position: relative;
+      overflow: hidden;
+      height: 44px;
+      padding: 0 24px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #3B6FD4 0%, #6D5CE6 52%, #C976B8 100%);
+      border: 1px solid rgba(255, 232, 184, 0.45);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        0 10px 30px rgba(109, 92, 230, 0.38),
+        0 0 24px rgba(110, 168, 255, 0.26);
+      transition: transform 180ms var(--ease), box-shadow 220ms var(--ease), filter 180ms ease;
+    }
+    .btn-cosmos::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 234, 184, 0.28), transparent);
+      transform: translateX(-100%);
+      transition: transform 550ms var(--ease);
+    }
+    .btn-cosmos:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.5),
+        0 14px 36px rgba(109, 92, 230, 0.48),
+        0 0 32px rgba(255, 216, 138, 0.28);
+    }
+    .btn-cosmos:hover::after { transform: translateX(100%); }
+    .btn-cosmos:active { transform: scale(0.97); }
+    .btn-cosmos .spark { color: var(--star-gold); }
+
+    .btn-glass {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-white);
+      background: rgba(16, 24, 54, 0.65);
+      border: 1px solid rgba(186, 208, 255, 0.22);
+      transition: all 180ms var(--ease);
+    }
+    .btn-glass:hover {
+      border-color: rgba(255, 216, 138, 0.45);
+      background: rgba(24, 35, 76, 0.8);
+    }
+
+    .quick-meta {
+      max-width: 800px;
+      margin: 14px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .quick-meta button {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--star-gold);
+      transition: opacity 160ms ease;
+    }
+    .quick-meta button:hover { opacity: 0.85; text-decoration: underline; text-underline-offset: 4px; }
+
+    /* ============================================================
+       星系母题卡片（每个场景拥有独立星系色域 + 精绘星图视觉 + 超清晰文字）
+       ============================================================ */
+    .section { margin-top: 54px; }
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--text-white);
+      letter-spacing: -0.01em;
+    }
+    .section-head span, .section-head button {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .section-head button:hover { color: var(--star-gold); }
+
+    .galaxy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .galaxy-card {
+      position: relative;
+      overflow: hidden;
+      text-align: left;
+      padding: 0;
+      border-radius: 16px;
+      background: var(--glass-card);
+      backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 240ms var(--ease), border-color 240ms var(--ease), box-shadow 240ms var(--ease);
+    }
+    .galaxy-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--card-accent-border);
+      box-shadow: 0 24px 56px rgba(2, 4, 14, 0.72), 0 0 36px var(--card-glow);
+    }
+
+    .card-visual {
+      position: relative;
+      height: 126px;
+      width: 100%;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .card-visual svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .card-badge {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-white);
+      background: rgba(5, 8, 22, 0.65);
+      border: 1px solid var(--card-accent-border);
+      backdrop-filter: blur(8px);
+    }
+
+    .card-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 14px;
+    }
+    .card-body h3 {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-white);
+    }
+    .card-body p {
+      margin: 8px 0 0;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+    .card-cta {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--card-accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 三个独立星系色域 */
+    .theme-orion {
+      --card-accent: #8AB8FF;
+      --card-accent-border: rgba(110, 168, 255, 0.42);
+      --card-glow: rgba(69, 128, 255, 0.18);
+    }
+    .theme-solar {
+      --card-accent: #FFD88A;
+      --card-accent-border: rgba(255, 216, 138, 0.42);
+      --card-glow: rgba(255, 178, 90, 0.16);
+    }
+    .theme-andromeda {
+      --card-accent: #D6A8FF;
+      --card-accent-border: rgba(186, 139, 250, 0.42);
+      --card-glow: rgba(167, 139, 250, 0.18);
+    }
+
+    /* 最近推演 */
+    .recent-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .recent-card {
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: var(--glass-card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 200ms var(--ease), background-color 200ms var(--ease);
+    }
+    .recent-card:hover {
+      border-color: var(--border-mid);
+      background: var(--glass-card-hover);
+    }
+    .recent-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .recent-card h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-white);
+    }
+    .recent-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* 四态认知星光微标 */
+    .ep-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .ep-reality { color: #7BF0CC; background: rgba(110, 231, 194, 0.13); border: 1px solid rgba(110, 231, 194, 0.30); }
+    .ep-hypothesis { color: #FFD88A; background: rgba(255, 216, 138, 0.13); border: 1px dashed rgba(255, 216, 138, 0.42); }
+    .ep-simulation { color: #95BFFF; background: rgba(110, 168, 255, 0.14); border: 1px solid rgba(110, 168, 255, 0.34); }
+    .ep-unknown { color: #B8C4DC; background: rgba(184, 196, 220, 0.11); border: 1px dotted rgba(184, 196, 220, 0.38); }
+
+    /* ============================================================
+       VIEW 2: 推演结果视图
+       ============================================================ */
+    .result-header {
+      padding: 24px 28px;
+      border-radius: 18px;
+      background:
+        radial-gradient(ellipse 46% 80% at 92% 0%, rgba(167, 139, 250, 0.16), transparent 65%),
+        radial-gradient(ellipse 46% 80% at 8% 0%, rgba(110, 168, 255, 0.14), transparent 65%),
+        var(--glass-strong);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(186, 208, 255, 0.20);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .result-header h1 {
+      margin: 8px 0 0;
+      font-size: clamp(22px, 2.6vw, 28px);
+      font-weight: 600;
+      color: var(--text-white);
+    }
+    .result-stats { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .subtabs {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 12px;
+    }
+    .subtab {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: all 160ms ease;
+    }
+    .subtab:hover { color: var(--text-white); background: rgba(255, 255, 255, 0.06); }
+    .subtab.active {
+      color: var(--text-white);
+      background: linear-gradient(135deg, rgba(110, 168, 255, 0.22), rgba(167, 139, 250, 0.20));
+      border: 1px solid rgba(186, 208, 255, 0.24);
+    }
+
+    .claims-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .claim-card {
+      text-align: left;
+      padding: 20px;
+      border-radius: 14px;
+      background: var(--glass-card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: all 200ms var(--ease);
+    }
+    .claim-card:hover { border-color: var(--border-mid); background: var(--glass-card-hover); }
+    .claim-card.selected {
+      border-color: rgba(255, 216, 138, 0.55);
+      background: linear-gradient(160deg, rgba(110, 168, 255, 0.14), rgba(167, 139, 250, 0.12) 55%, rgba(10, 15, 34, 0.88));
+      box-shadow: 0 0 28px rgba(110, 168, 255, 0.18);
+    }
+    .claim-card h3 { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.5; color: var(--text-white); }
+    .claim-card p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--text-secondary); }
+
+    .timeline-box {
+      margin-top: 24px;
+      padding: 24px 26px;
+      border-radius: 18px;
+      background: var(--glass-card);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--border-soft);
+    }
+    .timeline-list {
+      margin: 20px 0 0;
+      padding: 0 0 0 22px;
+      list-style: none;
+      border-left: 1px solid rgba(168, 198, 255, 0.25);
+      display: grid;
+      gap: 16px;
+    }
+    .tick-item {
+      position: relative;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: rgba(8, 12, 28, 0.58);
+      border: 1px solid var(--border-soft);
+      transition: all 220ms var(--ease);
+    }
+    .tick-item::before {
+      content: "";
+      position: absolute;
+      left: -28px;
+      top: 22px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--void);
+      border: 2px solid var(--nebula-blue);
+    }
+    .tick-item.highlighted {
+      border-color: rgba(255, 216, 138, 0.48);
+      background: linear-gradient(90deg, rgba(110, 168, 255, 0.14), rgba(167, 139, 250, 0.08) 60%, rgba(8, 12, 28, 0.72));
+    }
+    .tick-item.highlighted::before {
+      border-color: var(--star-gold);
+      background: var(--star-gold);
+      box-shadow: 0 0 14px rgba(255, 216, 138, 0.85);
+    }
+    .tick-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .tick-head strong { font-size: 15px; font-weight: 600; color: var(--text-white); }
+    .tick-head span { font-family: var(--font-mono); font-size: 12px; color: var(--star-gold); }
+    .tick-item p { margin: 8px 0 0; font-size: 14px; color: var(--text-secondary); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 80;
+      transform: translate(-50%, 14px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(12, 18, 42, 0.94);
+      border: 1px solid rgba(168, 198, 255, 0.34);
+      color: var(--text-white);
+      font-size: 13.5px;
+      font-weight: 500;
+      box-shadow: 0 16px 40px rgba(2, 4, 14, 0.72);
+      transition: all 220ms var(--ease);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 900px) {
+      .galaxy-grid, .claims-grid, .recent-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .nav-shell { display: none; }
+      .stage { padding-top: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 宇宙多星系穹顶舞台 -->
+  <div class="cosmos-stage" id="cosmos-stage" aria-hidden="true">
+    <img src="../public/hero/Astraloom_Hero_WEB_1440P_poster.webp" alt="" />
+    <div class="galaxy-nebula"></div>
+    <canvas id="galaxy-canvas"></canvas>
+  </div>
+
+  <!-- 悬浮星光顶栏 -->
+  <header class="topbar">
+    <a href="#" class="brand" onclick="switchView('home'); return false;">
+      <span class="brand-orb" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2.5L14.2 9.8L21.5 12L14.2 14.2L12 21.5L9.8 14.2L2.5 12L9.8 9.8L12 2.5Z" fill="currentColor" />
+        </svg>
+      </span>
+      <span class="brand-name">Astraloom</span>
+    </a>
+
+    <nav class="nav-shell" aria-label="主导航">
+      <button class="nav-pill active" id="nav-home" onclick="switchView('home')">推演台</button>
+      <button class="nav-pill" id="nav-result" onclick="switchView('result')">推演结果</button>
+      <button class="nav-pill" onclick="toast('已切换至星系档案库')">历史档案</button>
+      <button class="nav-pill" onclick="toast('已打开现实档案校准')">现实档案</button>
+    </nav>
+
+    <div class="top-right">
+      <button class="cmd-btn" onclick="toast('已唤起星渊检索 (⌘K)')">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M13.8 13.8L17.5 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span>搜索</span>
+        <span class="kbd">⌘K</span>
+      </button>
+      <div class="avatar" title="个人账户">A</div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- ==================== VIEW 1: 推演台 ==================== -->
+    <div class="view active" id="view-home">
+      <section class="hero">
+        <div class="galaxy-crest" aria-hidden="true">
+          <svg viewBox="0 0 68 68" fill="none">
+            <defs>
+              <linearGradient id="g-ring" x1="0" y1="0" x2="68" y2="68" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6EA8FF" />
+                <stop offset="50%" stop-color="#FFD88A" />
+                <stop offset="100%" stop-color="#C084FC" />
+              </linearGradient>
+            </defs>
+            <circle class="orbit-spin" cx="34" cy="34" r="30" stroke="url(#g-ring)" stroke-width="1.1" stroke-dasharray="14 6 2 6" opacity="0.85" />
+            <ellipse class="orbit-spin-rev" cx="34" cy="34" rx="28" ry="11" stroke="rgba(110,168,255,0.55)" stroke-width="1" transform="rotate(-24 34 34)" />
+            <ellipse class="orbit-spin" cx="34" cy="34" rx="28" ry="11" stroke="rgba(229,139,196,0.45)" stroke-width="1" transform="rotate(28 34 34)" />
+            <path d="M34 15L36.8 31.2L53 34L36.8 36.8L34 53L31.2 36.8L15 34L31.2 31.2L34 15Z" fill="#FFFFFF" />
+            <circle cx="34" cy="34" r="3.5" fill="#FFD88A" />
+          </svg>
+        </div>
+
+        <span class="hero-eyebrow">
+          <span class="star" aria-hidden="true">✦</span>
+          <span>Astraloom · 宇宙沙盘推演引擎</span>
+        </span>
+        <h1 class="hero-title">在平行星轨中，先走一遍此刻的抉择</h1>
+        <p class="hero-sub">
+          描述你正在权衡的决定与关键人物。系统将现实事实与条件模拟严格分层，为你展开未来 30–90 天的演化轨迹与关键分岔。
+        </p>
+      </section>
+
+      <!-- 星系光谱边框输入舱 -->
+      <section class="composer-shell" aria-label="发起新推演">
+        <form class="composer-inner" onsubmit="event.preventDefault(); switchView('result'); toast('已展开星系推演结果，可点击结论联动时间线');">
+          <textarea
+            id="composer-input"
+            placeholder="例如：手上拿到一份涨薪 25% 的外部 Offer，但当前团队 Q4 有一次晋升窗口，我该怎么谈、怎么选？"
+          ></textarea>
+          <div class="composer-bar">
+            <div class="composer-left">
+              <div class="seg" role="group" aria-label="推演周期">
+                <button type="button" onclick="setHorizon(this, '30 天')">未来 30 天</button>
+                <button type="button" class="active" onclick="setHorizon(this, '90 天')">未来 90 天</button>
+              </div>
+              <button type="button" class="ghost-chip" onclick="toast('已关联已保存的现实档案（6 项已确认事实）')">
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7" stroke="#6EE7C2" stroke-width="1.4"/>
+                  <path d="M7.2 10.2L9.1 12.1L13 8" stroke="#6EE7C2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>关联现实档案</span>
+              </button>
+            </div>
+            <button type="submit" class="btn-cosmos">
+              <span class="spark" aria-hidden="true">✦</span>
+              <span>启动星轨推演</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <div class="quick-meta">
+        <span>现实事实、显式假设与未知边界自动隔离，绝不编造虚假概率。</span>
+        <button type="button" onclick="switchView('result')">先看一个完整推演案例 →</button>
+      </div>
+
+      <!-- 三大星系场景卡（猎户星蓝 / 日冕耀金 / 仙女紫云） -->
+      <section class="section">
+        <div class="section-head">
+          <h2>选择一个星系母题起盘</h2>
+          <span>点击卡片自动填入推演舱</span>
+        </div>
+
+        <div class="galaxy-grid">
+          <!-- Card 1: Orion Sapphire Nebula -->
+          <button type="button" class="galaxy-card theme-orion" onclick="fillPrompt('手上拿到一家新公司的 Offer，涨薪 25%，但目前团队 Q4 可能开放晋升名额。我想比较直接提离职、拿 Offer 谈留任和先稳住观察这三种做法在未来 90 天的走向。')">
+            <div class="card-visual">
+              <span class="card-badge">猎户星蓝 · 职场选择</span>
+              <svg viewBox="0 0 360 126" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <radialGradient id="v-orion" cx="50%" cy="55%" r="65%">
+                    <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.52" />
+                    <stop offset="55%" stop-color="#1E3A8A" stop-opacity="0.24" />
+                    <stop offset="100%" stop-color="#050817" stop-opacity="1" />
+                  </radialGradient>
+                </defs>
+                <rect width="360" height="126" fill="#050817" />
+                <rect width="360" height="126" fill="url(#v-orion)" />
+                <ellipse cx="180" cy="68" rx="126" ry="34" stroke="rgba(138,184,255,0.45)" stroke-width="1" transform="rotate(-10 180 68)" />
+                <ellipse cx="180" cy="68" rx="88" ry="22" stroke="rgba(255,216,138,0.42)" stroke-width="1" stroke-dasharray="4 4" transform="rotate(8 180 68)" />
+                <circle cx="180" cy="68" r="14" fill="#050817" stroke="#8AB8FF" stroke-width="1.3" />
+                <circle cx="180" cy="68" r="4" fill="#FFFFFF" />
+                <circle cx="96" cy="54" r="3" fill="#8AB8FF" />
+                <circle cx="272" cy="76" r="2.8" fill="#FFD88A" />
+                <circle cx="230" cy="36" r="1.8" fill="#FFFFFF" opacity="0.8" />
+                <circle cx="122" cy="94" r="1.5" fill="#FFFFFF" opacity="0.65" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <div>
+                <h3>跳槽 Offer vs 留任等晋升</h3>
+                <p>比较不同谈判节奏下，上级、HR 与团队在未来 30–90 天的可能回应与风险。</p>
+              </div>
+              <span class="card-cta">填入此母题起盘 →</span>
+            </div>
+          </button>
+
+          <!-- Card 2: Solar Corona Nebula -->
+          <button type="button" class="galaxy-card theme-solar" onclick="fillPrompt('我负责的跨部门核心项目目前人手和预算都缺口很大，业务方又要求不能延期。我想推演争取资源、主动砍需求范围、以及向上级升级风险三种策略的后续阻力。')">
+            <div class="card-visual">
+              <span class="card-badge">日冕星核 · 合作博弈</span>
+              <svg viewBox="0 0 360 126" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <radialGradient id="v-solar" cx="50%" cy="52%" r="62%">
+                    <stop offset="0%" stop-color="#FFAE52" stop-opacity="0.52" />
+                    <stop offset="45%" stop-color="#9A5B25" stop-opacity="0.22" />
+                    <stop offset="100%" stop-color="#050817" stop-opacity="1" />
+                  </radialGradient>
+                </defs>
+                <rect width="360" height="126" fill="#050817" />
+                <rect width="360" height="126" fill="url(#v-solar)" />
+                <path d="M24 68 Q120 26 180 68 T336 68" stroke="rgba(255,216,138,0.58)" stroke-width="1.2" />
+                <path d="M24 68 Q120 110 180 68 T336 68" stroke="rgba(110,168,255,0.45)" stroke-width="1.1" stroke-dasharray="5 4" />
+                <circle cx="180" cy="68" r="24" stroke="rgba(255,216,138,0.48)" stroke-width="1" />
+                <circle cx="180" cy="68" r="10" fill="#FFF8E6" />
+                <circle cx="110" cy="48" r="2.5" fill="#FFD88A" />
+                <circle cx="256" cy="86" r="2.5" fill="#8AB8FF" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <div>
+                <h3>跨部门项目推进与资源争取</h3>
+                <p>预演关键沟通节点可能带来的支持、消耗或结构阻力，提前留出备选退路。</p>
+              </div>
+              <span class="card-cta">填入此母题起盘 →</span>
+            </div>
+          </button>
+
+          <!-- Card 3: Andromeda Violet-Rose Nebula -->
+          <button type="button" class="galaxy-card theme-andromeda" onclick="fillPrompt('近期因为未来城市定居和工作节奏的分歧，需要和伴侣做一次深入沟通。我想先推演不同表达方式与沟通时机可能带来的情绪反馈与共识空间。')">
+            <div class="card-visual">
+              <span class="card-badge">仙女星云 · 关系抉择</span>
+              <svg viewBox="0 0 360 126" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <radialGradient id="v-andro" cx="48%" cy="54%" r="65%">
+                    <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.52" />
+                    <stop offset="48%" stop-color="#D946EF" stop-opacity="0.18" />
+                    <stop offset="100%" stop-color="#050817" stop-opacity="1" />
+                  </radialGradient>
+                </defs>
+                <rect width="360" height="126" fill="#050817" />
+                <rect width="360" height="126" fill="url(#v-andro)" />
+                <circle cx="152" cy="66" r="34" stroke="rgba(167,139,250,0.58)" stroke-width="1.1" />
+                <circle cx="208" cy="66" r="34" stroke="rgba(229,139,196,0.52)" stroke-width="1.1" />
+                <circle cx="180" cy="66" r="5" fill="#FFFFFF" />
+                <circle cx="128" cy="46" r="2.2" fill="#E58BC4" />
+                <circle cx="236" cy="84" r="2.2" fill="#A78BFA" />
+                <circle cx="180" cy="36" r="1.6" fill="#FFD88A" />
+              </svg>
+            </div>
+            <div class="card-body">
+              <div>
+                <h3>重要沟通前的时机与边界</h3>
+                <p>在真正开口前，先在沙盘里看清不同表达方式可能引发的连锁变化。</p>
+              </div>
+              <span class="card-cta">填入此母题起盘 →</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 最近推演 -->
+      <section class="section">
+        <div class="section-head">
+          <h2>最近推演</h2>
+          <button type="button" onclick="toast('共 4 条历史星轨记录')">查看全部历史 →</button>
+        </div>
+        <div class="recent-grid">
+          <div class="recent-card">
+            <div class="recent-meta">
+              <span class="ep-pill ep-reality">✦ 已完成</span>
+              <span>2026 年 11 月 24 日 · 90 天</span>
+            </div>
+            <h3>Q4 晋升窗口前，是否用外部 Offer 谈留任？</h3>
+            <p>已推演 3 条策略路径 · 识别 2 个关键转折节点 · 保留 1 项预算未知边界。</p>
+            <div style="padding-top:4px;">
+              <button class="btn-glass" onclick="switchView('result')">打开推演结果 →</button>
+            </div>
+          </div>
+
+          <div class="recent-card">
+            <div class="recent-meta">
+              <span class="ep-pill ep-simulation">△ 长期星轨</span>
+              <span>1 / 3 / 5 年结构对照</span>
+            </div>
+            <h3>一线城市继续深耕 vs 转型独立咨询顾问</h3>
+            <p>比较现金流安全垫、职业复利与生活节奏在不同时间窗口下的余量变化。</p>
+            <div style="padding-top:4px;">
+              <button class="btn-glass" onclick="switchView('result')">查看对比报告 →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 2: 推演结果视图 ==================== -->
+    <div class="view" id="view-result">
+      <div class="result-header">
+        <div>
+          <button type="button" onclick="switchView('home')" style="font-size:13px; color:var(--star-gold); font-weight:500;">
+            ← 返回推演台
+          </button>
+          <h1>Q4 晋升窗口前，是否用外部 Offer 谈留任？</h1>
+          <div class="result-stats">
+            <span class="ep-pill ep-simulation">△ 3 条条件结论</span>
+            <span class="ep-pill ep-reality">✦ 4 项现实事实</span>
+            <span class="ep-pill ep-hypothesis">◈ 2 项显式假设</span>
+            <span class="ep-pill ep-unknown">◌ 1 项保留未知</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-glass" onclick="toast('已导出 Markdown 决策简报')">导出简报</button>
+          <button class="btn-cosmos" onclick="switchView('home')">
+            <span class="spark">✦</span><span>新建推演</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="subtabs" role="tablist">
+        <button class="subtab active" role="tab">核心结论与时间线</button>
+        <button class="subtab" role="tab" onclick="toast('切换到平行分支对比视图')">平行分支对比（3）</button>
+        <button class="subtab" role="tab" onclick="toast('切换到只读人物关系星图')">人物与关系（4）</button>
+        <button class="subtab" role="tab" onclick="toast('切换到现实依据与未知边界账本')">现实依据与假设</button>
+        <button class="subtab" role="tab" onclick="toast('切换到现实回访记录')">现实回访追踪</button>
+      </div>
+
+      <section class="claims-grid" aria-label="核心条件结论">
+        <button type="button" class="claim-card selected" onclick="selectClaim(this, 1)">
+          <div style="display:grid; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="ep-pill ep-simulation">△ 结论 01</span>
+              <span style="font-size:12px; color:var(--star-gold);">已联动时间线</span>
+            </div>
+            <h3>先要书面时间表，比直接亮 Offer 留出更大回旋余地</h3>
+            <p>在部门 Q4 预算未明朗前直接用外部 Offer 施压，容易触发管理层防御心态，导致信任折损。</p>
+          </div>
+          <span style="font-size:13px; color:var(--star-gold); font-weight:500;">对应周期 1 · 查看依据 →</span>
+        </button>
+
+        <button type="button" class="claim-card" onclick="selectClaim(this, 2)">
+          <div style="display:grid; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="ep-pill ep-simulation">△ 结论 02</span>
+            </div>
+            <h3>第 45 天前后是决定“留任还是转职”的关键分水岭</h3>
+            <p>若校准会前仍无法获得书面节点承诺，继续等待的机会成本将迅速超过外部 Offer 的有效期。</p>
+          </div>
+          <span style="font-size:13px; color:var(--nebula-blue); font-weight:500;">对应周期 2 · 查看依据 →</span>
+        </button>
+
+        <button type="button" class="claim-card" onclick="selectClaim(this, 3)">
+          <div style="display:grid; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="ep-pill ep-unknown">◌ 边界提示</span>
+            </div>
+            <h3>Q4 部门晋升名额上限尚未公开，已保留为未知</h3>
+            <p>系统未对名额数量做概率猜测；建议在第 14 天 1v1 沟通中优先核实该现实前提。</p>
+          </div>
+          <span style="font-size:13px; color:var(--text-secondary); font-weight:500;">对应周期 3 · 查看依据 →</span>
+        </button>
+      </section>
+
+      <section class="timeline-box">
+        <div class="section-head" style="margin-bottom:0;">
+          <h2>星轨演变时间线 · 主路径（未来 90 天）</h2>
+          <span>模拟事件仅用于理清思路，不代表现实必然结果</span>
+        </div>
+        <ol class="timeline-list">
+          <li class="tick-item highlighted" id="tick-1">
+            <div class="tick-head">
+              <strong>周期 1 · 提出阶段性成果复盘与晋升标准对齐</strong>
+              <span>T + 14 天</span>
+            </div>
+            <p>不以离职施压，而是基于 Q3 已确认的跨团队交付成果，向直属上级确认 Q4 晋升评审的具体标准与时间表。</p>
+          </li>
+          <li class="tick-item" id="tick-2">
+            <div class="tick-head">
+              <strong>周期 2 · 观察管理层是否给出实质资源倾斜或书面节点</strong>
+              <span>T + 45 天</span>
+            </div>
+            <p>若仅得到口头安抚而无明确评审排期，则启动外部 Offer 终面谈判，锁定薪酬与职级底线。</p>
+          </li>
+          <li class="tick-item" id="tick-3">
+            <div class="tick-head">
+              <strong>周期 3 · 依据已核实的现实信号做出最终决策</strong>
+              <span>T + 75 天</span>
+            </div>
+            <p>结合实际落地的预算名额与应急储蓄安全垫（120,000 CNY），在信息充分的前提下平稳交接或落地晋升。</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* 多星系彩色微光星海 Canvas（星蓝 / 仙女紫 / 超新星耀金 / 玫瑰星尘 / 纯白星点） */
+    (function initGalaxyField() {
+      const c = document.getElementById('galaxy-canvas');
+      if (!c || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const ctx = c.getContext('2d');
+      const palette = ['#FFFFFF', '#8AB8FF', '#FFD88A', '#C4A7FF', '#F2A3D3'];
+      let w = 0, h = 0, stars = [];
+      function resize() {
+        w = c.width = window.innerWidth;
+        h = c.height = window.innerHeight;
+        stars = Array.from({ length: 110 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 1.3 + 0.35,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.014 + 0.004,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        }));
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+        for (const s of stars) {
+          s.phase += s.speed;
+          const alpha = 0.22 + 0.62 * (0.5 + 0.5 * Math.sin(s.phase));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      document.getElementById('nav-home').classList.toggle('active', name === 'home');
+      document.getElementById('nav-result').classList.toggle('active', name === 'result');
+      document.getElementById('cosmos-stage').classList.toggle('dimmed', name === 'result');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setHorizon(btn, label) {
+      btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      toast('已切换推演周期：未来 ' + label);
+    }
+
+    function fillPrompt(text) {
+      const input = document.getElementById('composer-input');
+      input.value = text;
+      input.focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast('已填入星系母题，可直接点击「启动星轨推演」');
+    }
+
+    function selectClaim(card, tickNum) {
+      document.querySelectorAll('.claim-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      document.querySelectorAll('.tick-item').forEach(t => t.classList.remove('highlighted'));
+      const target = document.getElementById('tick-' + tickNum);
+      if (target) {
+        target.classList.add('highlighted');
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    let timer;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+  </script>
+</body>
+</html>

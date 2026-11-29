@@ -17,7 +17,7 @@ describe("formal Intake server authentication boundary", () => {
     const getUser = vi.fn().mockResolvedValue({ data: { user: null } });
     createSupabaseServerClient.mockResolvedValue({ auth: { getUser } });
 
-    await expect(IntakePage()).rejects.toMatchObject({
+    await expect(IntakePage({})).rejects.toMatchObject({
       digest: "NEXT_REDIRECT;replace;/login;307;",
     });
     expect(createSupabaseServerClient).toHaveBeenCalledOnce();
@@ -28,7 +28,7 @@ describe("formal Intake server authentication boundary", () => {
     const getUser = vi.fn().mockResolvedValue({ data: { user: { id: "authenticated-user" } } });
     createSupabaseServerClient.mockResolvedValue({ auth: { getUser } });
 
-    await expect(IntakePage()).resolves.toBeTruthy();
+    await expect(IntakePage({})).resolves.toBeTruthy();
     expect(createSupabaseServerClient).toHaveBeenCalledOnce();
     expect(getUser).toHaveBeenCalledOnce();
   });

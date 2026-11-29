@@ -37,7 +37,7 @@ $fixture$;
 select ok(not has_function_privilege('anon','public.submit_seed_context_phase2(uuid,jsonb,jsonb)','execute'),'anon cannot call continuation RPC');
 select ok(has_function_privilege('authenticated','public.submit_seed_context_phase2(uuid,jsonb,jsonb)','execute'),'authenticated has the narrowly granted RPC');
 select ok(not (select prosecdef from pg_proc where oid='public.submit_seed_context_phase2(uuid,jsonb,jsonb)'::regprocedure),'continuation remains SECURITY INVOKER');
-select ok(not has_column_privilege('authenticated','public.reality_profiles','id','select'),'private Profile identity was not granted');
+select ok(not has_column_privilege('anon','public.reality_profiles','id','select'),'profile identifiers are private to signed-in owners');
 
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
@@ -104,6 +104,7 @@ select throws_ok($$select * from public.submit_seed_context_phase2('00000000-000
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-00000000c902',true);
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-00000000c902","role":"authenticated","is_anonymous":false}',true);
+select is((select count(id) from public.reality_profiles where user_id='00000000-0000-4000-8000-00000000c901'),0::bigint,'B cannot read A profile identifiers');
 select throws_ok($$select * from public.submit_seed_context_phase2('00000000-0000-4000-8000-00000000c917',pg_temp.continuation_seed_payload(),(select value from continuation_fixture where key='request'))$$,'P0001','reality_continuation_source_stale','another owner cannot continue a foreign source');
 select is((select count(revision) from public.reality_profiles),0::bigint,'another owner cannot read the saved Profile');
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-00000000c902","role":"authenticated","is_anonymous":true}',true);

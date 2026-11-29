@@ -7,15 +7,13 @@ import ScenePage from "./page";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/new/scene" }));
 
-describe("Track selection on the formal Start page", () => {
-  it("provides a direct entry to the bounded multi-horizon Track B flow alongside Track A", () => {
-    const html = renderToStaticMarkup(
-      createElement(LanguageProvider, null, createElement(ScenePage)),
-    );
-
-    expect(html).toContain("href=\"/app/new/life-climate\"");
-    expect(html).toContain("Track A");
-    expect(html).toContain("Track B");
-    expect(html).toContain("1-, 3-, or 5-year");
+describe("Decision templates in the C-end workspace", () => {
+  it("offers three editable scenario templates and a blank intake", () => {
+    const html = renderToStaticMarkup(createElement(LanguageProvider, null, createElement(ScenePage)));
+    for (const path of ["/app/new/intake?preset=career", "/app/new/intake?preset=collab", "/app/new/intake?preset=relationship", "/app/new/intake"]) {
+      expect(html).toContain(`href="${path}"`);
+    }
+    expect(html).not.toContain('href="/app/new/life-climate');
+    expect(html).not.toContain('href="/app/reality-profile"');
   });
 });

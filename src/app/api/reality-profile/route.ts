@@ -22,7 +22,7 @@ async function ownerAndSeed(): Promise<OwnerSeedContext> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { ok: false, status: 500, errorCode: "persistence_failed" };
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user?.id) return { ok: false, status: 401, errorCode: "unauthenticated" };
+  if (!auth.user?.id || auth.user.is_anonymous) return { ok: false, status: 401, errorCode: "unauthenticated" };
   const { data: seed, error } = await supabase.from("seed_contexts").select("id").eq("user_id", auth.user.id).eq("status", "submitted").not("submitted_at", "is", null).not("frozen_at", "is", null).order("submitted_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
   if (error) throw new Error("profile_seed_read_failed");
   return { ok: true, supabase, ownerId: auth.user.id, seedId: seed?.id ?? null };
@@ -32,12 +32,14 @@ function profileFromRow(row: unknown) {
   return realityProfileDraftFromDatabaseRow(row);
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const traceId = `reality_profile_${crypto.randomUUID()}`;
   try {
     const context = await ownerAndSeed();
     if (!context.ok) return failure(context.status, context.errorCode, traceId);
     if (!context.seedId) return failure(409, "current_seed_required", traceId);
+    const expected = new URL(request.url).searchParams.get("seed_id");
+    if (expected && expected !== context.seedId) return failure(409, "current_seed_changed", traceId);
     const { data, error } = await context.supabase.from("reality_profiles").select(profileColumns).eq("user_id", context.ownerId).eq("seed_context_id", context.seedId).maybeSingle();
     if (error) throw error;
     return NextResponse.json({ ok: true, error_code: null, trace_id: traceId, profile: data ? profileFromRow(data) : null }, { headers: { "Cache-Control": "no-store" } });
@@ -50,6 +52,8 @@ export async function PUT(request: Request) {
     const context = await ownerAndSeed();
     if (!context.ok) return failure(context.status, context.errorCode, traceId);
     if (!context.seedId) return failure(409, "current_seed_required", traceId);
+    const expected = new URL(request.url).searchParams.get("seed_id");
+    if (expected && expected !== context.seedId) return failure(409, "current_seed_changed", traceId);
     let input: unknown;
     try { input = await request.json(); } catch { return failure(400, "invalid_reality_profile", traceId); }
     const body = realityProfileDraftSchema.safeParse(input);

@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astraloom · 深空宇宙探索推演星图</title>
+  <style>
+    :root {
+      --void: #010206;
+      --hair: rgba(155, 212, 232, 0.14);
+      --hair-cyan: rgba(96, 242, 238, 0.44);
+      --hair-gold: rgba(244, 192, 98, 0.48);
+      --ink: #f3f9f9;
+      --ink-2: rgba(224, 240, 242, 0.78);
+      --ink-3: rgba(168, 202, 214, 0.48);
+      --cyan: #60f2ee;
+      --gold: #f4c062;
+      --violet: #b69bff;
+      --crimson: #ff7676;
+      --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+      --serif: "Marcellus", "Songti SC", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--void); color: var(--ink);
+      font-family: var(--sans); -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    #stage3d {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
+      background:
+        radial-gradient(ellipse at 50% 48%, #071426 0%, #030712 52%, #010206 100%);
+    }
+
+    /* Subtle Sci-Fi Optical Vignette + Corner Framing Brackets */
+    .cinema-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 4;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 48%, rgba(1, 2, 6, 0.86) 100%),
+        linear-gradient(180deg, rgba(1,2,6,0.72) 0%, transparent 15%, transparent 82%, rgba(1,2,6,0.90) 100%);
+    }
+    .hud-frame {
+      position: fixed; inset: 12px; pointer-events: none; z-index: 6;
+    }
+    .corner {
+      position: absolute; width: 18px; height: 18px;
+      border-color: rgba(96, 242, 238, 0.28); border-style: solid; border-width: 0;
+    }
+    .c-tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+    .c-tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+    .c-bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+    .c-br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
+
+    /* 3D-Projected Floating Dialogue Cards */
+    #dialogue-layer { position: fixed; inset: 0; pointer-events: none; z-index: 12; overflow: hidden; }
+    .d-bubble {
+      position: absolute; transform: translate(-50%, -100%);
+      max-width: 238px; padding: 7px 11px; border-radius: 5px;
+      background: rgba(3, 9, 19, 0.80); backdrop-filter: blur(12px);
+      border: 1px solid rgba(96, 242, 238, 0.36);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255,255,255,0.06);
+      pointer-events: auto; cursor: pointer;
+      transition: opacity 420ms ease;
+    }
+    .d-bubble.gold { border-color: rgba(244, 192, 98, 0.48); }
+    .d-bubble.violet { border-color: rgba(182, 155, 255, 0.48); }
+    .d-bubble.crimson { border-color: rgba(255, 118, 118, 0.48); }
+    .d-bubble.dim { opacity: 0.22 !important; }
+    .d-bubble:hover { opacity: 1 !important; z-index: 50; border-color: #ffffff; }
+    .d-meta {
+      display: flex; justify-content: space-between; gap: 8px;
+      font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em;
+      color: var(--cyan); margin-bottom: 3px;
+    }
+    .d-bubble.gold .d-meta { color: var(--gold); }
+    .d-bubble.violet .d-meta { color: var(--violet); }
+    .d-bubble.crimson .d-meta { color: var(--crimson); }
+    .d-text { font-size: 11.5px; line-height: 1.5; color: var(--ink); }
+
+    /* TOP DEEP-SPACE NAVIGATION HUD */
+    .hud-top {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 18px 26px 10px; pointer-events: none;
+    }
+    .hud-top > * { pointer-events: auto; }
+    .brand {
+      display: flex; align-items: center; gap: 11px;
+      font-family: var(--serif); letter-spacing: 0.20em; font-size: 14px;
+    }
+    .orbit-mark {
+      width: 24px; height: 24px; border-radius: 50%; position: relative;
+      border: 1px solid rgba(244,192,98,0.85); display: grid; place-items: center;
+    }
+    .orbit-mark::before { content: ""; position: absolute; width: 34px; height: 1px; background: rgba(244,192,98,0.45); }
+    .orbit-mark i { width: 4px; height: 4px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+
+    .nav-center {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .compass-bar {
+      display: flex; align-items: center; gap: 18px;
+      font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; color: var(--ink-3);
+    }
+    .compass-bar strong { color: var(--cyan); font-weight: 500; }
+    .wave-pill {
+      display: flex; align-items: center; gap: 12px; padding: 5px 14px;
+      border-radius: 999px; border: 1px solid var(--hair);
+      background: rgba(3, 9, 18, 0.76); backdrop-filter: blur(14px);
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em;
+    }
+    .e-track { width: 115px; height: 3px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .e-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--gold)); transition: width 180ms linear; }
+
+    .tele {
+      display: flex; align-items: center; gap: 14px;
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--ink-3);
+    }
+    .tele strong { color: var(--ink); margin-left: 4px; font-weight: 500; }
+    .tele .c strong { color: var(--cyan); }
+    .tele .g strong { color: var(--gold); }
+
+    .btn-hud {
+      height: 29px; padding: 0 11px; border-radius: 4px;
+      border: 1px solid var(--hair); background: rgba(4, 10, 19, 0.78);
+      color: var(--ink); font-family: var(--mono); font-size: 10.5px;
+      backdrop-filter: blur(10px); transition: 150ms;
+    }
+    .btn-hud:hover { border-color: var(--hair-cyan); color: var(--cyan); }
+    .btn-hud.primary { border-color: var(--hair-cyan); background: rgba(96,242,238,0.13); color: var(--cyan); }
+
+    /* Top-Left Telemetry & Chain Ticker */
+    .left-stack {
+      position: fixed; left: 26px; top: 72px; z-index: 25;
+      width: 285px; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .coord-box {
+      padding: 8px 11px; border-radius: 5px;
+      border: 1px solid var(--hair); background: rgba(3, 9, 18, 0.68);
+      backdrop-filter: blur(10px); font-family: var(--mono); font-size: 10px;
+      line-height: 1.7; color: var(--ink-3);
+    }
+    .coord-box strong { color: var(--cyan); font-weight: 500; }
+    .coord-box b { color: var(--gold); font-weight: 500; }
+    .ticker { display: flex; flex-direction: column; gap: 6px; }
+    .t-row {
+      padding: 6px 10px; border-radius: 4px;
+      background: rgba(3, 9, 18, 0.64); border-left: 2px solid var(--cyan);
+      backdrop-filter: blur(8px); font-size: 11px; line-height: 1.5; color: var(--ink-2);
+      animation: fadeSlide 350ms ease;
+    }
+    .t-row.gold { border-left-color: var(--gold); }
+    .t-row.violet { border-left-color: var(--violet); }
+    .t-row.crimson { border-left-color: var(--crimson); }
+    .t-row small { display: block; font-family: var(--mono); font-size: 9px; color: var(--ink-3); }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* Top-Right Star Sector Quick-Warp Panel */
+    .right-warp {
+      position: fixed; right: 26px; top: 72px; z-index: 25;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    .hint-3d {
+      font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; color: var(--ink-3);
+      text-align: right; line-height: 1.7;
+    }
+    .warp-list { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+    .warp-btn {
+      padding: 4px 10px; border-radius: 4px; border: 1px solid var(--hair);
+      background: rgba(3, 9, 18, 0.72); color: var(--ink-2);
+      font-family: var(--mono); font-size: 10px; transition: 150ms;
+      backdrop-filter: blur(8px);
+    }
+    .warp-btn:hover { border-color: var(--hair-cyan); color: var(--cyan); }
+    .warp-btn.locked { border-color: var(--hair-gold); color: var(--gold); background: rgba(244,192,98,0.10); }
+
+    /* Climax Banner */
+    .climax {
+      position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(22px);
+      z-index: 35; width: min(690px, calc(100vw - 44px));
+      border-radius: 8px; border: 1px solid var(--hair-gold);
+      background: rgba(4, 10, 20, 0.90); backdrop-filter: blur(22px);
+      padding: 15px 19px; box-shadow: 0 28px 80px rgba(0,0,0,0.88);
+      opacity: 0; pointer-events: none;
+      transition: opacity 650ms ease, transform 650ms cubic-bezier(.22,1,.36,1);
+    }
+    .climax.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+
+    /* Bottom Console */
+    .hud-bottom {
+      position: fixed; left: 26px; right: 26px; bottom: 20px; z-index: 35;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .ctrl-box {
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+      border-radius: 6px; border: 1px solid var(--hair);
+      background: rgba(4, 10, 19, 0.86); backdrop-filter: blur(14px);
+    }
+    .inject-box {
+      flex: 1; min-width: 280px; display: flex; align-items: center; gap: 8px;
+      padding: 6px 10px; border-radius: 6px; border: 1px solid var(--hair-gold);
+      background: rgba(4, 10, 19, 0.90); backdrop-filter: blur(16px);
+    }
+    .inject-tag {
+      font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; color: var(--gold);
+      padding: 3px 7px; border-radius: 4px; border: 1px solid var(--hair-gold);
+      background: rgba(244,192,98,0.08); white-space: nowrap;
+    }
+    .inject-in {
+      flex: 1; border: 0; background: transparent; color: var(--ink);
+      font-size: 12.5px; outline: none; min-width: 120px; user-select: text;
+    }
+    .inject-in::placeholder { color: var(--ink-3); }
+    .inject-chip {
+      border: 1px solid var(--hair); background: rgba(255,255,255,0.03);
+      color: var(--ink-2); padding: 4px 8px; border-radius: 4px; font-size: 11px; white-space: nowrap;
+    }
+    .inject-chip:hover { border-color: var(--hair-gold); color: var(--gold); }
+    .btn-gold {
+      height: 28px; padding: 0 13px; border-radius: 4px; border: 0;
+      background: var(--gold); color: #0b0803; font-weight: 600; font-size: 11.5px; white-space: nowrap;
+    }
+
+    @media (max-width: 900px) {
+      .tele, .inject-chip, .left-stack, .right-warp, .compass-bar { display: none; }
+    }
+
+    /* Keep the original instrument controls reachable on a narrow viewport. */
+    @media (max-width: 600px) {
+      .hud-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 11px 12px; }
+      .nav-center { align-items: stretch; min-width: 0; }
+      .wave-pill { min-width: 0; padding: 5px 8px; gap: 6px; }
+      #wave-label { flex: 1; line-height: 1.4; }
+      #clock { flex: none; white-space: nowrap; }
+      .e-track { width: 15%; flex: none; }
+      .hud-bottom { left: 8px; right: 8px; bottom: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+      .ctrl-box { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 4px; }
+      .btn-hud, .btn-gold { min-height: 44px; height: auto; padding: 0 5px; }
+      .inject-box { min-width: 0; padding: 4px 6px; }
+      .inject-tag { display: none; }
+      .inject-in { min-width: 0; font-size: 16px; }
+      .climax { bottom: 168px; width: calc(100% - 20px); padding: 10px; max-height: 42vh; overflow: auto; }
+      .d-bubble { max-width: min(190px, 50vw); }
+      #stage3d { touch-action: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage3d"></canvas>
+  <div class="cinema-vignette"></div>
+  <div class="hud-frame" aria-hidden="true">
+    <span class="corner c-tl"></span><span class="corner c-tr"></span>
+    <span class="corner c-bl"></span><span class="corner c-br"></span>
+  </div>
+  <div id="dialogue-layer"></div>
+
+  <!-- TOP DEEP-SPACE NAVIGATION BAR -->
+  <header class="hud-top">
+    <div class="brand">
+      <span class="orbit-mark"><i></i></span>
+      <span>ASTRALOOM</span>
+    </div>
+
+    <div class="nav-center">
+      <div class="compass-bar">
+        <span>SECTOR <strong id="hud-sector">CAREER-90D</strong></span>
+        <span>HDG <strong id="hud-hdg">349°</strong></span>
+        <span>PITCH <strong id="hud-pitch">+08°</strong></span>
+        <span>RANGE <strong id="hud-dist">920 AU</strong></span>
+      </div>
+      <div class="wave-pill">
+        <span id="wave-label" style="color:var(--cyan);">GENESIS · 深空原点唤醒</span>
+        <div class="e-track"><div class="e-fill" id="e-fill"></div></div>
+        <span id="clock" style="color:var(--gold);">T+00.0s</span>
+      </div>
+    </div>
+
+    <div class="tele">
+      <span class="c">SYNAPSES<strong id="cnt-links">0</strong></span>
+      <span>STARS<strong id="cnt-nodes">1 / 1200</strong></span>
+      <span class="g">DEPTH<strong id="cnt-wave">L0</strong></span>
+      <button class="btn-hud primary" onclick="replay()">↻ 重播星图</button>
+    </div>
+  </header>
+
+  <!-- TOP-LEFT DEEP-SPACE TELEMETRY & LIVE CHAIN LOG -->
+  <aside class="left-stack">
+    <div class="coord-box">
+      PROBE LOCK: <b id="lock-target">ORIGIN · 现实原点</b><br/>
+      CELESTIAL: <strong id="hud-ra">RA 14h 18m · DEC +08°</strong>
+    </div>
+    <div class="ticker" id="ticker"></div>
+  </aside>
+
+  <!-- TOP-RIGHT FLIGHT CONTROLS & QUICK-WARP TO AWAKENED SECTORS -->
+  <aside class="right-warp">
+    <div class="hint-3d">
+      左键拖拽 360° 自由旋转 · 滚轮穿行缩放<br/>
+      右键 / Shift+拖拽 平移 · 点击星体跃迁聚焦
+    </div>
+    <div class="warp-list" id="warp-list"></div>
+  </aside>
+
+  <!-- CLIMAX OUTCOME BANNER -->
+  <section class="climax" id="climax">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-family:var(--mono); font-size:10px; letter-spacing:0.14em; color:var(--gold);">SINGULARITY CONVERGENCE · 深空星网坍缩结局</span>
+      <button class="btn-hud" style="height:24px; font-size:10px;" onclick="document.getElementById('climax').classList.remove('show')">收起</button>
+    </div>
+    <h2 id="climax-title" style="margin:6px 0; font-size:17px;"></h2>
+    <p id="climax-body" style="margin:0; font-size:12.5px; line-height:1.65; color:var(--ink-2);"></p>
+  </section>
+
+  <!-- BOTTOM EXPLORATION CONSOLE -->
+  <footer class="hud-bottom">
+    <div class="ctrl-box">
+      <button id="btn-pause" class="btn-hud primary" onclick="togglePause()">⏸ 暂停</button>
+      <button id="btn-orbit" class="btn-hud" onclick="toggleAutoOrbit()">◎ 自动环绕: 关</button>
+      <button class="btn-hud" onclick="zoomBy(0.80)">＋ 推进</button>
+      <button class="btn-hud" onclick="zoomBy(1.24)">－ 拉远</button>
+      <button class="btn-hud" onclick="toggleBubbles()" id="btn-bub">文字: 开</button>
+      <button class="btn-hud" onclick="resetCam()">复位星图</button>
+    </div>
+
+    <div class="inject-box">
+      <span class="inject-tag">GOD'S EYE · 注入深空变数</span>
+      <input id="inject-in" class="inject-in" placeholder="输入新变数或行动，重新发射探测波并探索新的未来星域…" onkeydown="if(event.key==='Enter') runInjected()" />
+      <button class="inject-chip" onclick="startScenario('vp')">⚡ 假设主管获 VP 特批</button>
+      <button class="inject-chip" onclick="startScenario('rush')">⚡ 假设新公司 24h 催签</button>
+      <button class="btn-gold" onclick="runInjected()">跃迁重演 ▶</button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // DEEP-SPACE COSMIC EXPLORATION ENGINE
+    // - True 3D Celestial Sphere (meridians, ecliptic plane, degree ticks)
+    // - 3D Volumetric Nebula Clouds + 1,600 Deep-Space Background Stars + 950 Interactive Nodes
+    // - 1 single razor-sharp 3D silk filament per connected pair, many-to-many mesh growth
+    // - Smooth manual rotate / zoom / pan + Click-to-Warp smooth camera fly-to!
+    // =========================================================================
+    const canvas = document.getElementById("stage3d");
+    const ctx = canvas.getContext("2d");
+    const dialogueLayer = document.getElementById("dialogue-layer");
+    const tickerEl = document.getElementById("ticker");
+
+    let W = window.innerWidth, H = window.innerHeight, DPR = Math.min(window.devicePixelRatio || 1, 2);
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * DPR; canvas.height = H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // 3D Exploration Camera (Steady by default; smooth fly-to warp target support!)
+    const cam = {
+      yaw: -0.18, targetYaw: -0.18,
+      pitch: 0.16, targetPitch: 0.16,
+      dist: 940, targetDist: 940,
+      focusX: 0, focusY: 0, focusZ: 0,
+      tFocusX: 0, tFocusY: 0, tFocusZ: 0,
+      panX: 0, panY: 0,
+      fov: 790, autoOrbit: false, dragMode: null, lx: 0, ly: 0
+    };
+    let lockedNodeId = "me";
+
+    canvas.addEventListener("contextmenu", e => e.preventDefault());
+    canvas.addEventListener("mousedown", e => {
+      // Check if clicking on an awakened core star to Warp-Focus!
+      if (e.button === 0 && !e.shiftKey) {
+        const hit = hitTestCore(e.clientX, e.clientY);
+        if (hit) {
+          warpToNode(hit);
+          return;
+        }
+      }
+      cam.dragMode = (e.button === 2 || e.shiftKey) ? "pan" : "rotate";
+      cam.autoOrbit = false;
+      cam.lx = e.clientX; cam.ly = e.clientY;
+      const orb = document.getElementById("btn-orbit");
+      orb.classList.remove("primary"); orb.textContent = "◎ 自动环绕: 关";
+    });
+    window.addEventListener("mousemove", e => {
+      if (!cam.dragMode) {
+        const hit = hitTestCore(e.clientX, e.clientY);
+        canvas.style.cursor = hit ? "pointer" : "grab";
+        return;
+      }
+      const dx = e.clientX - cam.lx, dy = e.clientY - cam.ly;
+      if (cam.dragMode === "pan") {
+        cam.panX += dx; cam.panY += dy;
+      } else {
+        cam.targetYaw += dx * 0.0055;
+        cam.targetPitch = Math.max(-1.15, Math.min(1.15, cam.targetPitch + dy * 0.0048));
+      }
+      cam.lx = e.clientX; cam.ly = e.clientY;
+    });
+    window.addEventListener("mouseup", () => { cam.dragMode = null; });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      cam.targetDist = Math.max(240, Math.min(1850, cam.targetDist * (e.deltaY < 0 ? 0.89 : 1.12)));
+    }, { passive: false });
+
+    function zoomBy(f) { cam.targetDist = Math.max(240, Math.min(1850, cam.targetDist * f)); }
+    function resetCam() {
+      cam.targetYaw = -0.18; cam.targetPitch = 0.16; cam.targetDist = 940;
+      cam.tFocusX = 0; cam.tFocusY = 0; cam.tFocusZ = 0; cam.panX = 0; cam.panY = 0;
+      cam.autoOrbit = false; lockedNodeId = "me";
+      document.getElementById("lock-target").textContent = "ORIGIN · 现实原点";
+      const orb = document.getElementById("btn-orbit");
+      orb.classList.remove("primary"); orb.textContent = "◎ 自动环绕: 关";
+      renderWarpList();
+    }
+    function toggleAutoOrbit() {
+      cam.autoOrbit = !cam.autoOrbit;
+      const orb = document.getElementById("btn-orbit");
+      orb.classList.toggle("primary", cam.autoOrbit);
+      orb.textContent = cam.autoOrbit ? "◎ 自动环绕: 开" : "◎ 自动环绕: 关";
+    }
+    function warpToNode(node) {
+      lockedNodeId = node.id;
+      cam.tFocusX = node.x; cam.tFocusY = node.y; cam.tFocusZ = node.z;
+      cam.panX = 0; cam.panY = 0;
+      cam.targetDist = node.id === "me" ? 900 : 540;
+      document.getElementById("lock-target").textContent = (node.name || node.id).toUpperCase();
+      ripples3D.push({ x: node.x, y: node.y, z: node.z, r: node.r, maxR: node.r + 95, alpha: 0.9, col: node.col });
+      renderWarpList();
+    }
+
+    let cosY = 1, sinY = 0, cosP = 1, sinP = 0;
+    function updateCamTrig() {
+      cosY = Math.cos(cam.yaw); sinY = Math.sin(cam.yaw);
+      cosP = Math.cos(cam.pitch); sinP = Math.sin(cam.pitch);
+    }
+    function project3D(x, y, z) {
+      const cx = x - cam.focusX, cy = y - cam.focusY, cz = z - cam.focusZ;
+      const rx = cx * cosY - cz * sinY;
+      const rz1 = cx * sinY + cz * cosY;
+      const ry = cy * cosP - rz1 * sinP;
+      const rz = cy * sinP + rz1 * cosP + cam.dist;
+      if (rz < 35) return null;
+      const scale = cam.fov / rz;
+      return { sx: W * 0.5 + cam.panX + rx * scale, sy: H * 0.5 + cam.panY + ry * scale, scale, depth: rz };
+    }
+
+    function hitTestCore(mx, my) {
+      let best = null, bestD = 28;
+      for (const n of Object.values(activeNodes)) {
+        if (simTime < n.bornAt) continue;
+        const p = project3D(n.x, n.y, n.z);
+        if (!p) continue;
+        const d = Math.hypot(mx - p.sx, my - p.sy);
+        if (d < Math.max(22, n.r * p.scale + 12) && d < bestD) { best = n; bestD = d; }
+      }
+      return best;
+    }
+
+    let _seed = 24681;
+    function rnd() { _seed = (_seed * 16807) % 2147483647; return (_seed - 1) / 2147483646; }
+
+    // 1. Deep-Space Background Skybox Stars (1,400 distant twinkling stars) + 6 Volumetric 3D Nebula Clouds
+    const bgStars = [];
+    const nebulae = [
+      { x: -320, y: -180, z: -260, r: 420, col: "rgba(32, 118, 152, 0.14)" },
+      { x: 340,  y: 90,   z: 180,  r: 390, col: "rgba(182, 122, 46, 0.10)" },
+      { x: -240, y: 210,  z: 240,  r: 360, col: "rgba(98, 66, 178, 0.11)" },
+      { x: 260,  y: -220, z: -220, r: 350, col: "rgba(24, 134, 138, 0.11)" }
+    ];
+    (function initBgSpace() {
+      let s = 77711;
+      const r2 = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      for (let i = 0; i < 1400; i++) {
+        const u = r2() * 2 - 1, th = r2() * Math.PI * 2;
+        const rad = 1100 + r2() * 1400;
+        const s1 = Math.sqrt(1 - u * u);
+        bgStars.push({
+          x: rad * s1 * Math.cos(th), y: rad * u, z: rad * s1 * Math.sin(th),
+          r: 0.45 + r2() * 1.15,
+          col: i % 11 === 0 ? "#ffe3b3" : i % 7 === 0 ? "#a9dcff" : "#dceff8",
+          twinkle: r2() * Math.PI * 2
+        });
+      }
+    })();
+
+    // 2. 950 Interactive Local-Galaxy 3D Nodes
+    const STAR_COUNT = 950;
+    let stars3D = [];
+    function initStars3D() {
+      _seed = 24681;
+      stars3D = [];
+      for (let i = 0; i < STAR_COUNT; i++) {
+        const u = rnd() * 2 - 1;
+        const theta = rnd() * Math.PI * 2;
+        const rad = 55 + Math.pow(rnd(), 0.58) * 650;
+        const s1 = Math.sqrt(1 - u * u);
+        stars3D.push({
+          id: "st_" + i,
+          x: rad * s1 * Math.cos(theta),
+          y: rad * u * 0.74,
+          z: rad * s1 * Math.sin(theta),
+          r: 0.8 + rnd() * 1.8,
+          lit: 0,
+          col: "#60f2ee",
+          phase: rnd() * Math.PI * 2
+        });
+      }
+    }
+
+    const SCENARIOS = {
+      default: {
+        sector: "CAREER-90D · ALPHA",
+        climaxTitle: "命运坍缩结局：第 8 天穿透内部底牌，第 24 天体面履新（+25% & 家庭双稳）",
+        climaxBody: "从原点「我」向深空发射第一波探测丝线开始，数百个星体逐层被唤醒并相互交织出 1,000+ 条独特丝线：主管暗线探查 HRBP 配额受阻、同事印证名额已锁、新公司批准 4 天缓冲、伴侣达成边界共识，最终坍缩收敛至高确定性跃升终点。",
+        events: [
+          { at: 0.8,  wave: 1, from: "me",        to: "hr",        x: 240,  y: -110, z: 120,  col: "#60f2ee", cls: "",        name: "新公司 HR",        say: "我 → 新公司HR：「能否多给 4 天确认期，周五前必给答复？」" },
+          { at: 1.8,  wave: 1, from: "me",        to: "manager",   x: -230, y: -120, z: -90,  col: "#f4c062", cls: "gold",    name: "直属主管",         say: "我 → 主管：「外部有紧急机会，但优先想留任，年底晋升能否给书面节点？」" },
+          { at: 2.8,  wave: 1, from: "me",        to: "partner",   x: 195,  y: 150,  z: -130, col: "#f4c062", cls: "gold",    name: "伴侣",             say: "我 → 伴侣：「新 Offer 涨薪 25%，但前两月可能较忙，你怎么看？」" },
+          { at: 3.7,  wave: 1, from: "me",        to: "colleague", x: -210, y: 125,  z: 140,  col: "#60f2ee", cls: "",        name: "资深同事",         say: "我 → 同事：「私下问一下，今年组里晋升名额真的稳吗？」" },
+
+          { at: 4.9,  wave: 2, from: "hr",        to: "new_dir",   x: 410,  y: -210, z: 220,  col: "#60f2ee", cls: "",        name: "新团队总监",       say: "HR → 新团队总监：「候选人沟通极稳重，申请保留 Offer 至周五。」→ 批准" },
+          { at: 5.8,  wave: 2, from: "manager",   to: "hrbp",      x: -395, y: -200, z: -210, col: "#b69bff", cls: "violet",  name: "内部 HRBP",        say: "🔒 暗线 · 主管 → HRBP：「他可能要走，年底能特批一个晋升名额吗？」" },
+          { at: 6.9,  wave: 2, from: "hrbp",      to: "quota",     x: -430, y: -25,  z: -80,  col: "#ff7676", cls: "crimson", name: "晋升配额池(-50%)", say: "HRBP 核查预算红线：「部门总包锁死，无法书面承诺，最多批 8% 普调。」" },
+          { at: 7.9,  wave: 2, from: "colleague", to: "rival",     x: -360, y: 210,  z: 230,  col: "#ff7676", cls: "crimson", name: "隔壁组竞争者",     say: "同事暗线印证：「唯一高职级名额上周已被隔壁业务线锁定。」" },
+          { at: 8.8,  wave: 2, from: "partner",   to: "boundary",  x: 375,  y: 225,  z: -210, col: "#60f2ee", cls: "",        name: "家庭边界协议",     say: "伴侣回应：「若原公司给不出书面节点我支持跳槽，约定周末完整留家。」" },
+
+          { at: 10.1, wave: 3, from: "manager",   to: "me",        x: 0,    y: 0,    z: 0,    col: "#ff7676", cls: "crimson", name: "",                 say: "主管回复：「今年政策收紧，先帮你报 8% 普调，明年 Q2 一定优先推你。」" },
+          { at: 11.3, wave: 3, from: "me",        to: "dest",      x: 420,  y: 10,   z: 40,   col: "#f4c062", cls: "gold",    name: "◎ 命运坍缩终点",   say: "⚡ 全网丝线汇聚坍缩：体面交接履新 · 薪资+25%落袋 · 避开年底空等" }
+        ]
+      },
+      vp: {
+        sector: "ALT-SECTOR · VP-OVERRIDE",
+        climaxTitle: "命运坍缩结局：VP 特批打通晋升通道，留任兑现职级且零磨合成本",
+        climaxBody: "注入「VP 特批」后，整个 3D 星域的关联脉络重新导向：主管直报 VP 激活高层配额星体，HRBP 释放特批并联动伴侣稳态共识，最终坍缩至内部跃升终点。",
+        events: [
+          { at: 0.8, wave: 1, from: "me",      to: "manager", x: -230, y: -120, z: -90,  col: "#f4c062", cls: "gold", name: "直属主管",    say: "我 → 主管：「外部给到 +25%，但我更想留下来把 Q4 核心项目做成。」" },
+          { at: 1.8, wave: 1, from: "me",      to: "hr",      x: 240,  y: -110, z: 120,  col: "#60f2ee", cls: "",     name: "新公司 HR",   say: "我 → 新公司HR：「申请保留 Offer 至周五，评估完立刻给明确答复。」" },
+          { at: 3.1, wave: 2, from: "manager", to: "vp",      x: -410, y: -210, z: -220, col: "#f4c062", cls: "gold", name: "业务线 VP",   say: "⚡ 注入触发 · 主管直报 VP：「核心负责人离职将导致 Q4 指标延期！」" },
+          { at: 4.5, wave: 2, from: "vp",      to: "hrbp",    x: -410, y: -20,  z: -60,  col: "#60f2ee", cls: "",     name: "内部 HRBP",   say: "VP 签字特批 → HRBP：「破例释放 1 个晋升名额 + 18% 留人调薪。」" },
+          { at: 6.0, wave: 2, from: "me",      to: "partner", x: 210,  y: 160,  z: -140, col: "#60f2ee", cls: "",     name: "伴侣",        say: "我 → 伴侣：「公司给了书面晋升 + 18% 调薪，不用承担新公司磨合风险。」" },
+          { at: 7.4, wave: 3, from: "hrbp",    to: "dest",    x: 410,  y: -15,  z: 30,   col: "#f4c062", cls: "gold", name: "◎ 命运坍缩终点", say: "⚡ 全网坍缩：拿到书面晋升特批 · 稳健留任 · 家庭零波动" }
+        ]
+      },
+      rush: {
+        sector: "ALT-SECTOR · 24H-DEADLINE",
+        climaxTitle: "命运坍缩结局：24h 催签击穿缓冲期，果断签约锁定高确定性收益",
+        climaxBody: "注入「24h 催签」后，内部审批星域来不及形成闭环，时间引力驱使全网高能节点瞬间转向外部确定性终点。",
+        events: [
+          { at: 0.8, wave: 1, from: "hr",      to: "me",      x: 0,    y: 0,    z: 0,    col: "#ff7676", cls: "crimson", name: "新公司 HR",  say: "⚡ 突发 · 新公司HR：「备选人已到位，明早 10 点前必须确认！」" },
+          { at: 2.0, wave: 1, from: "me",      to: "manager", x: -230, y: -120, z: -100, col: "#f4c062", cls: "gold",    name: "直属主管",   say: "我 → 主管：「外部要求明早答复，今天下班前能给明确晋升答复吗？」" },
+          { at: 3.4, wave: 2, from: "manager", to: "hrbp",    x: -400, y: -180, z: -200, col: "#ff7676", cls: "crimson", name: "内部 HRBP",  say: "🔒 暗线 · HRBP：「24 小时内不可能走完审批流，只能口头安抚。」" },
+          { at: 4.9, wave: 2, from: "me",      to: "partner", x: 210,  y: 150,  z: -120, col: "#60f2ee", cls: "",        name: "伴侣",       say: "深夜对齐：「内部来不及兑现，外部 +25% 确定性最高，果断接！」" },
+          { at: 6.5, wave: 3, from: "me",      to: "dest",    x: 410,  y: 15,   z: 50,   col: "#60f2ee", cls: "",        name: "◎ 命运坍缩终点", say: "⚡ 全网坍缩：24h 果断签约 · 锁定 +25% 收益 · 终结内耗" }
+        ]
+      }
+    };
+
+    // Runtime State
+    let curKey = "default";
+    let simTime = 0, paused = false, lastTs = 0, showBubbles = true;
+    let activeNodes = {};
+    let links = [], linkKeys = new Set(), ripples3D = [], bubbles = [], fired = new Set();
+
+    function addSingleLink(a, b, col, bornAt, dur, tier) {
+      const idA = a.id || `${a.x},${a.y},${a.z}`, idB = b.id || `${b.x},${b.y},${b.z}`;
+      if (idA === idB) return;
+      const key = idA < idB ? `${idA}|${idB}` : `${idB}|${idA}`;
+      if (linkKeys.has(key)) return;
+      linkKeys.add(key);
+
+      const mx = (a.x + b.x) * 0.5 + (rnd() - 0.5) * (tier === "main" ? 42 : 20);
+      const my = (a.y + b.y) * 0.5 + (rnd() - 0.5) * (tier === "main" ? 42 : 20);
+      const mz = (a.z + b.z) * 0.5 + (rnd() - 0.5) * (tier === "main" ? 42 : 20);
+      links.push({ a, b, mx, my, mz, col, bornAt, dur, tier, phase: rnd() * Math.PI * 2, speed: 0.24 + rnd() * 0.34 });
+    }
+
+    function expandNeuralMesh(originNode, col, directCount = 26, crossPerStar = 3, baseTime = simTime) {
+      const candidates = stars3D
+        .map(s => ({ s, d: Math.hypot(s.x - originNode.x, s.y - originNode.y, s.z - originNode.z) }))
+        .filter(o => o.d > 28 && o.d < 310)
+        .sort((u, v) => u.d - v.d)
+        .slice(0, directCount);
+
+      const batch = [];
+      candidates.forEach((o, i) => {
+        const delay = i * 0.024;
+        o.s.lit = Math.max(o.s.lit, 1);
+        o.s.col = col;
+        addSingleLink(originNode, o.s, col, baseTime + delay, 0.55 + rnd() * 0.3, "web");
+        batch.push({ star: o.s, t: baseTime + delay + 0.35 });
+      });
+
+      for (let i = 0; i < batch.length; i++) {
+        const cur = batch[i];
+        const peers = batch
+          .filter((_, j) => j !== i)
+          .map(p => ({ p, d: Math.hypot(p.star.x - cur.star.x, p.star.y - cur.star.y, p.star.z - cur.star.z) }))
+          .filter(x => x.d < 175)
+          .sort((u, v) => u.d - v.d)
+          .slice(0, crossPerStar);
+        peers.forEach((peer, k) => addSingleLink(cur.star, peer.p.star, col, cur.t + k * 0.05, 0.65, "mesh"));
+      }
+
+      const alreadyLit = stars3D.filter(s => s.lit > 0.5);
+      for (let i = 0; i < Math.min(10, batch.length); i++) {
+        const src = batch[i];
+        const bridge = alreadyLit
+          .map(s => ({ s, d: Math.hypot(s.x - src.star.x, s.y - src.star.y, s.z - src.star.z) }))
+          .filter(x => x.d > 110 && x.d < 260)
+          .sort((u, v) => u.d - v.d)[0];
+        if (bridge) addSingleLink(src.star, bridge.s, col, src.t + 0.25, 0.75, "mesh");
+      }
+    }
+
+    function renderWarpList() {
+      const list = document.getElementById("warp-list");
+      const items = Object.values(activeNodes).filter(n => n.name && simTime >= n.bornAt);
+      list.innerHTML = items.map(n =>
+        `<button class="warp-btn ${lockedNodeId === n.id ? 'locked' : ''}" onclick="warpById('${n.id}')">⌖ ${n.name}</button>`
+      ).join("");
+    }
+    function warpById(id) { if (activeNodes[id]) warpToNode(activeNodes[id]); }
+
+    function resetSim(key) {
+      curKey = key;
+      initStars3D();
+      simTime = 0; paused = false; fired.clear();
+      links = []; linkKeys.clear(); ripples3D = [];
+      bubbles.forEach(b => b.el.remove()); bubbles = [];
+      dialogueLayer.innerHTML = ""; tickerEl.innerHTML = "";
+      document.getElementById("climax").classList.remove("show");
+      document.getElementById("btn-pause").textContent = "⏸ 暂停";
+      document.getElementById("hud-sector").textContent = SCENARIOS[key].sector;
+      resetCam();
+
+      activeNodes = {
+        me: { id: "me", name: "我 · 现实原点", x: 0, y: 0, z: 0, col: "#60f2ee", r: 14, bornAt: 0 }
+      };
+      expandNeuralMesh(activeNodes.me, "#60f2ee", 32, 3, 0.05);
+      ripples3D.push({ x: 0, y: 0, z: 0, r: 12, maxR: 280, alpha: 0.85, col: "#60f2ee" });
+      pushTicker("T+0.0s · PROBE LAUNCH", "深空原点「我」激活，向四周星域发射探测丝线…", "");
+      renderWarpList();
+    }
+
+    function pushTicker(meta, text, cls) {
+      const d = document.createElement("div");
+      d.className = "t-row " + (cls || "");
+      d.innerHTML = `<small>${meta}</small>${text}`;
+      tickerEl.prepend(d);
+      while (tickerEl.children.length > 4) tickerEl.lastChild.remove();
+    }
+
+    function spawnBubble(node, ev) {
+      bubbles.forEach((b, i) => { if (bubbles.length - i >= 3) b.el.classList.add("dim"); });
+      const el = document.createElement("div");
+      el.className = "d-bubble " + (ev.cls || "");
+      el.innerHTML = `<div class="d-meta"><span>WAVE 0${ev.wave} · T+${ev.at.toFixed(1)}s</span><span>SIGNAL</span></div><div class="d-text">${ev.say}</div>`;
+      el.onclick = () => { el.classList.remove("dim"); warpToNode(node); };
+      dialogueLayer.appendChild(el);
+      bubbles.push({ node, el });
+    }
+
+    function fireEvent(ev) {
+      const fromNode = activeNodes[ev.from] || activeNodes.me;
+      let toNode = activeNodes[ev.to];
+      if (!toNode) {
+        toNode = {
+          id: ev.to, name: ev.name, x: ev.x, y: ev.y, z: ev.z,
+          col: ev.col, r: ev.to === "dest" ? 16 : ev.wave === 1 ? 10 : 8.5,
+          bornAt: simTime + 0.52
+        };
+        activeNodes[ev.to] = toNode;
+      }
+
+      addSingleLink(fromNode, toNode, ev.col, simTime, 0.65, "main");
+
+      setTimeout(() => {
+        if (paused) return;
+        ripples3D.push({ x: toNode.x, y: toNode.y, z: toNode.z, r: toNode.r, maxR: toNode.r + 125, alpha: 0.9, col: ev.col });
+        expandNeuralMesh(toNode, ev.col, ev.to === "dest" ? 42 : 24, 3, simTime);
+        spawnBubble(toNode, ev);
+        pushTicker(`WAVE 0${ev.wave} · T+${ev.at.toFixed(1)}s`, ev.say, ev.cls);
+        renderWarpList();
+
+        if (ev.to === "dest") {
+          Object.values(activeNodes).forEach((n, i) => {
+            if (n.id !== "dest") addSingleLink(n, toNode, "#f4c062", simTime + i * 0.05, 0.8, "main");
+          });
+          ripples3D.push({ x: toNode.x, y: toNode.y, z: toNode.z, r: 16, maxR: 360, alpha: 0.95, col: "#f4c062" });
+          const sc = SCENARIOS[curKey];
+          document.getElementById("climax-title").textContent = sc.climaxTitle;
+          document.getElementById("climax-body").textContent = sc.climaxBody;
+          setTimeout(() => document.getElementById("climax").classList.add("show"), 800);
+        }
+      }, 500);
+    }
+
+    function quad3D(a, mx, my, mz, b, t) {
+      const u = 1 - t;
+      return {
+        x: u * u * a.x + 2 * u * t * mx + t * t * b.x,
+        y: u * u * a.y + 2 * u * t * my + t * t * b.y,
+        z: u * u * a.z + 2 * u * t * mz + t * t * b.z
+      };
+    }
+
+    // Draw Celestial Coordinate Grid (Ecliptic Plane + Meridian Arcs + Degree Ticks)
+    function drawCelestialGrid() {
+      // Equatorial Ecliptic Rings (XZ plane)
+      [220, 420, 620].forEach((rad, idx) => {
+        ctx.beginPath();
+        let moved = false;
+        for (let a = 0; a <= 72; a++) {
+          const ang = (a / 72) * Math.PI * 2;
+          const p = project3D(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
+          if (!p) continue;
+          if (!moved) { ctx.moveTo(p.sx, p.sy); moved = true; } else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.strokeStyle = idx === 1 ? "rgba(244, 192, 98, 0.12)" : "rgba(96, 242, 238, 0.065)";
+        ctx.lineWidth = idx === 1 ? 0.9 : 0.6;
+        if (idx === 2) ctx.setLineDash([4, 10]); else ctx.setLineDash([]);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // 4 Radial Celestial Azimuth Spokes (0°, 90°, 180°, 270°)
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2;
+        const p1 = project3D(Math.cos(ang) * 90, 0, Math.sin(ang) * 90);
+        const p2 = project3D(Math.cos(ang) * 650, 0, Math.sin(ang) * 650);
+        if (p1 && p2) {
+          ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
+          ctx.strokeStyle = "rgba(96, 242, 238, 0.055)"; ctx.lineWidth = 0.6; ctx.stroke();
+        }
+      }
+
+      // Vertical Meridian Arcs (Gives unmistakable 3D Planetary/Galactic Observatory depth!)
+      [0, Math.PI / 2].forEach(phi => {
+        ctx.beginPath();
+        let moved = false;
+        for (let a = 0; a <= 64; a++) {
+          const th = (a / 64) * Math.PI * 2;
+          const r = 620;
+          const x = Math.cos(th) * Math.cos(phi) * r;
+          const y = Math.sin(th) * r * 0.72;
+          const z = Math.cos(th) * Math.sin(phi) * r;
+          const p = project3D(x, y, z);
+          if (!p) continue;
+          if (!moved) { ctx.moveTo(p.sx, p.sy); moved = true; } else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.strokeStyle = "rgba(140, 190, 220, 0.045)";
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      });
+    }
+
+    // =========================================================================
+    // 60FPS DEEP-SPACE RENDERER
+    // =========================================================================
+    function render(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const now = ts * 0.001;
+
+      if (cam.autoOrbit) cam.targetYaw += dt * 0.08;
+      // Smooth camera interpolation (for silky manual drag, zoom, and click-to-warp!)
+      cam.yaw += (cam.targetYaw - cam.yaw) * 0.12;
+      cam.pitch += (cam.targetPitch - cam.pitch) * 0.12;
+      cam.dist += (cam.targetDist - cam.dist) * 0.10;
+      cam.focusX += (cam.tFocusX - cam.focusX) * 0.09;
+      cam.focusY += (cam.tFocusY - cam.focusY) * 0.09;
+      cam.focusZ += (cam.tFocusZ - cam.focusZ) * 0.09;
+      updateCamTrig();
+
+      // Update live celestial flight telemetry HUD
+      const hdg = ((Math.round((cam.yaw * 180) / Math.PI) % 360) + 360) % 360;
+      const pitchDeg = Math.round((cam.pitch * 180) / Math.PI);
+      document.getElementById("hud-hdg").textContent = String(hdg).padStart(3, "0") + "°";
+      document.getElementById("hud-pitch").textContent = (pitchDeg >= 0 ? "+" : "") + String(pitchDeg).padStart(2, "0") + "°";
+      document.getElementById("hud-dist").textContent = Math.round(cam.dist) + " AU";
+      document.getElementById("hud-ra").textContent = `RA ${String(Math.floor(hdg / 15)).padStart(2, "0")}h ${String(Math.floor((hdg % 15) * 4)).padStart(2, "0")}m · DEC ${pitchDeg >= 0 ? "+" : ""}${pitchDeg}°`;
+
+      if (!paused) {
+        simTime += dt;
+        const sc = SCENARIOS[curKey];
+        let maxW = 0;
+        sc.events.forEach((ev, i) => {
+          if (simTime >= ev.at) {
+            maxW = Math.max(maxW, ev.wave);
+            if (!fired.has(i)) { fired.add(i); fireEvent(ev); }
+          }
+        });
+        const totalDur = sc.events[sc.events.length - 1].at + 1.5;
+        document.getElementById("e-fill").style.width = Math.min(100, (simTime / totalDur) * 100) + "%";
+        document.getElementById("clock").textContent = `T+${simTime.toFixed(1)}s`;
+        document.getElementById("cnt-links").textContent = links.length;
+        document.getElementById("cnt-nodes").textContent = `${Object.keys(activeNodes).length + stars3D.filter(s => s.lit > 0.1).length} / ${STAR_COUNT}`;
+        document.getElementById("cnt-wave").textContent = `L${maxW}`;
+        const labels = ["GENESIS · 深空原点唤醒", "WAVE 01 · 探测丝线向四周星域扩散", "WAVE 02 · 多星域相互交织 · 暗线激活", "WAVE 03 · 临界坍缩 · 命运奇点成型"];
+        document.getElementById("wave-label").textContent = labels[Math.min(3, maxW)];
+      }
+
+      ctx.globalCompositeOperation = "source-over";
+      ctx.clearRect(0, 0, W, H);
+
+      // Additive volumetric light blending
+      ctx.globalCompositeOperation = "lighter";
+
+      // 1. 3D Volumetric Deep-Space Nebula Clouds (move in 3D parallax as you explore!)
+      for (let i = 0; i < nebulae.length; i++) {
+        const nb = nebulae[i];
+        const p = project3D(nb.x, nb.y, nb.z);
+        if (!p) continue;
+        const r = nb.r * p.scale;
+        const g = ctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, r);
+        g.addColorStop(0, nb.col);
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 2. Distant Twinkling Deep-Space Skybox Stars (1,400 stars)
+      for (let i = 0; i < bgStars.length; i++) {
+        const s = bgStars[i];
+        const p = project3D(s.x, s.y, s.z);
+        if (!p || p.sx < -4 || p.sx > W + 4 || p.sy < -4 || p.sy > H + 4) continue;
+        const tw = 0.45 + Math.sin(now * 1.4 + s.twinkle) * 0.25;
+        ctx.fillStyle = s.col;
+        ctx.globalAlpha = tw * 0.55;
+        ctx.fillRect(p.sx, p.sy, s.r, s.r);
+      }
+      ctx.globalAlpha = 1;
+
+      // 3. Celestial Coordinate Grid (Sci-Fi Star-Chart Depth)
+      drawCelestialGrid();
+
+      // 4. Local-Galaxy 950 3D Nodes
+      for (let i = 0; i < stars3D.length; i++) {
+        const s = stars3D[i];
+        const p = project3D(s.x, s.y, s.z);
+        if (!p || p.sx < -10 || p.sx > W + 10 || p.sy < -10 || p.sy > H + 10) continue;
+        const df = Math.max(0.08, Math.min(1, 980 / p.depth));
+        const rad = s.r * p.scale * (s.lit ? 1.65 : 0.92);
+        if (rad < 0.25) continue;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2);
+        ctx.fillStyle = s.lit ? s.col : "rgba(170, 215, 232, 0.52)";
+        ctx.globalAlpha = s.lit ? Math.min(0.92, df * 0.92) : df * 0.28;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 5. Render All 1,000+ Unique Point-to-Point 3D Silk Filaments
+      for (let i = 0; i < links.length; i++) {
+        const lk = links[i];
+        const el = simTime - lk.bornAt;
+        if (el <= 0) continue;
+        const prog = Math.min(1, el / lk.dur);
+
+        const pa = project3D(lk.a.x, lk.a.y, lk.a.z);
+        const pb = project3D(lk.b.x, lk.b.y, lk.b.z);
+        if (!pa || !pb) continue;
+        const df = Math.max(0.12, Math.min(1, 980 / ((pa.depth + pb.depth) * 0.5)));
+
+        if (lk.tier === "mesh") {
+          ctx.beginPath();
+          ctx.moveTo(pa.sx, pa.sy);
+          ctx.lineTo(pa.sx + (pb.sx - pa.sx) * prog, pa.sy + (pb.sy - pa.sy) * prog);
+          ctx.strokeStyle = lk.col;
+          ctx.globalAlpha = 0.14 * df;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+          continue;
+        }
+
+        const segs = lk.tier === "main" ? 20 : 8;
+        ctx.beginPath();
+        let started = false;
+        for (let k = 0; k <= segs; k++) {
+          const u = (k / segs) * prog;
+          const pt = quad3D(lk.a, lk.mx, lk.my, lk.mz, lk.b, u);
+          const pr = project3D(pt.x, pt.y, pt.z);
+          if (!pr) continue;
+          if (!started) { ctx.moveTo(pr.sx, pr.sy); started = true; } else ctx.lineTo(pr.sx, pr.sy);
+        }
+        ctx.strokeStyle = lk.col;
+        ctx.globalAlpha = lk.tier === "main" ? 0.88 * df : 0.28 * df;
+        ctx.lineWidth = lk.tier === "main" ? 1.65 * Math.min(1.3, pa.scale) : 0.65;
+        ctx.stroke();
+
+        if (lk.tier === "main" || prog < 1) {
+          const ptT = prog < 1 ? prog : ((now * lk.speed + lk.phase) % 1);
+          const pt = quad3D(lk.a, lk.mx, lk.my, lk.mz, lk.b, ptT);
+          const pp = project3D(pt.x, pt.y, pt.z);
+          if (pp) {
+            const pr = (lk.tier === "main" ? 10 : 4.5) * pp.scale;
+            const g = ctx.createRadialGradient(pp.sx, pp.sy, 0, pp.sx, pp.sy, pr);
+            g.addColorStop(0, "#ffffff");
+            g.addColorStop(0.35, lk.col);
+            g.addColorStop(1, "transparent");
+            ctx.globalAlpha = lk.tier === "main" ? 0.92 : 0.65;
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(pp.sx, pp.sy, pr, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // 6. 3D Volumetric Shockwaves
+      ripples3D = ripples3D.filter(rp => {
+        rp.r += 2.2; rp.alpha -= 0.015;
+        if (rp.alpha <= 0) return false;
+        const p = project3D(rp.x, rp.y, rp.z);
+        if (!p) return true;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, rp.r * p.scale, 0, Math.PI * 2);
+        ctx.strokeStyle = rp.col; ctx.globalAlpha = rp.alpha; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.globalAlpha = 1;
+        return true;
+      });
+
+      // 7. Render Awakened Core Stars + Anamorphic Sci-Fi Lens Flares + Targeting Reticle
+      const projCores = Object.values(activeNodes)
+        .filter(n => simTime >= n.bornAt)
+        .map(n => ({ n, p: project3D(n.x, n.y, n.z) }))
+        .filter(o => o.p)
+        .sort((a, b) => b.p.depth - a.p.depth);
+
+      projCores.forEach(({ n, p }) => {
+        const age = Math.min(1, (simTime - n.bornAt) / 0.4);
+        const r = n.r * age * p.scale;
+
+        // Volumetric star halo
+        const flare = ctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, r * 4.2);
+        flare.addColorStop(0, "#ffffff");
+        flare.addColorStop(0.20, n.col);
+        flare.addColorStop(0.55, n.col + "33");
+        flare.addColorStop(1, "transparent");
+        ctx.fillStyle = flare;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, r * 4.2, 0, Math.PI * 2); ctx.fill();
+
+        // Anamorphic cinema horizontal lens streak on major stars
+        if (n.id === "me" || n.id === "dest" || lockedNodeId === n.id) {
+          const len = r * 8.5;
+          const lg = ctx.createLinearGradient(p.sx - len, p.sy, p.sx + len, p.sy);
+          lg.addColorStop(0, "transparent");
+          lg.addColorStop(0.5, n.col + "aa");
+          lg.addColorStop(1, "transparent");
+          ctx.fillStyle = lg;
+          ctx.fillRect(p.sx - len, p.sy - 0.8, len * 2, 1.6);
+        }
+
+        // Sci-Fi Targeting Lock Reticle on focused star
+        if (lockedNodeId === n.id) {
+          ctx.save();
+          ctx.translate(p.sx, p.sy);
+          ctx.rotate(now * 0.35);
+          ctx.beginPath(); ctx.arc(0, 0, r + 11, 0, Math.PI * 2);
+          ctx.strokeStyle = n.col; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.restore();
+        }
+
+        if (n.name) {
+          ctx.save();
+          ctx.globalCompositeOperation = "source-over";
+          ctx.fillStyle = "#f4fafa";
+          ctx.font = (n.id === "me" || n.id === "dest" ? "600 12.5px" : "500 11px") + " -apple-system, PingFang SC, sans-serif";
+          ctx.textAlign = "center";
+          ctx.shadowColor = "rgba(0,0,0,0.92)"; ctx.shadowBlur = 9;
+          ctx.fillText(n.name, p.sx, p.sy + r + 16);
+          ctx.restore();
+        }
+      });
+
+      // 8. Sync 3D-Projected Floating Dialogue Cards
+      bubbles.forEach(b => {
+        if (!showBubbles) { b.el.style.display = "none"; return; }
+        const p = project3D(b.node.x, b.node.y, b.node.z);
+        if (!p || p.sx < 20 || p.sx > W - 20 || p.sy < 72 || p.sy > H - 74) {
+          b.el.style.display = "none";
+          return;
+        }
+        b.el.style.display = "block";
+        const sc = Math.max(0.76, Math.min(1.06, p.scale * 1.02));
+        b.el.style.left = p.sx + "px";
+        b.el.style.top = (p.sy - b.node.r * p.scale - 14) + "px";
+        b.el.style.transform = `translate(-50%, -100%) scale(${sc.toFixed(3)})`;
+        b.el.style.zIndex = String(Math.round(2000 - p.depth));
+      });
+
+      requestAnimationFrame(render);
+    }
+
+    function togglePause() {
+      paused = !paused;
+      document.getElementById("btn-pause").textContent = paused ? "▶ 继续" : "⏸ 暂停";
+    }
+    function toggleBubbles() {
+      showBubbles = !showBubbles;
+      document.getElementById("btn-bub").textContent = showBubbles ? "文字: 开" : "文字: 关";
+    }
+    function replay() { resetSim(curKey); }
+    function startScenario(k) { resetSim(k); }
+    function runInjected() {
+      const inp = document.getElementById("inject-in");
+      const val = inp.value.trim();
+      if (!val) { replay(); return; }
+      inp.value = "";
+      if (val.includes("VP") || val.includes("特批") || val.includes("加薪")) startScenario("vp");
+      else startScenario("rush");
+    }
+
+    resetSim("default");
+    requestAnimationFrame(render);
+  </script>
+
+  <script>
+    // Use the same camera as the desktop controls for a one-finger drag or tap.
+    let touchDrag = null;
+    canvas.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch" || touchDrag) return;
+      event.preventDefault();
+      if (cam.autoOrbit) toggleAutoOrbit();
+      touchDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, travel: 0 };
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (touchDrag?.id !== event.pointerId) return;
+      const dx = event.clientX - touchDrag.x, dy = event.clientY - touchDrag.y;
+      touchDrag.travel += Math.abs(dx) + Math.abs(dy);
+      touchDrag.x = event.clientX; touchDrag.y = event.clientY;
+      cam.targetYaw += dx * 0.0055;
+      cam.targetPitch = Math.max(-1.15, Math.min(1.15, cam.targetPitch + dy * 0.0048));
+    });
+    canvas.addEventListener("pointerup", (event) => {
+      if (touchDrag?.id !== event.pointerId) return;
+      const target = touchDrag.travel < 8 && hitTestCore(event.clientX, event.clientY);
+      touchDrag = null;
+      if (target) warpToNode(target);
+    });
+    canvas.addEventListener("pointercancel", (event) => {
+      if (touchDrag?.id === event.pointerId) touchDrag = null;
+    });
+  </script>
+</body>
+</html>

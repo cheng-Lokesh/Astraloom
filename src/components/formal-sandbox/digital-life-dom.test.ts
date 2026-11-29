@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
@@ -5,8 +6,8 @@ import { build } from "vite";
 import { expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
-const runtimeModules = process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
-const browserExecutable = process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const runtimeModules = process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules");
+const browserExecutable = testBrowserExecutable;
 const playwrightPath = path.join(runtimeModules, "playwright");
 type Locator = { waitFor(): Promise<void>; selectOption(value: string): Promise<void>; locator(value: string): Locator; count(): Promise<number>; fill(value: string): Promise<void>; isDisabled(): Promise<boolean>; check(): Promise<void>; click(): Promise<void>; focus(): Promise<void>; filter(value: { hasText: string }): Locator };
 type Page = { setDefaultTimeout(value: number): void; on(event: string, handler: (error: Error) => void): void; setContent(html: string): Promise<void>; addScriptTag(value: { content?: string }): Promise<void>; waitForFunction(fn: () => boolean): Promise<void>; getByLabel(label: string | RegExp): Locator; getByRole(role: string, value?: { name: string | RegExp; exact?: boolean }): Locator; evaluate<T>(fn: () => T): Promise<T> };

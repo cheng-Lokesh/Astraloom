@@ -1,0 +1,123 @@
+/* ============================================================================
+   ASTRALOOM — V9「星渊寂仪」DESIGN CONSTITUTION TOKENS
+   Canonical reference: docs/astraloom-ui-master-system.html
+   Locked Typography: Preset C「楷韵星典」(Baskerville + Kaiti SC 400 + Optima)
+   Locked Palette: 86% Midnight Obsidian · 11% Moonlight Platinum · 3% Champagne Starlight
+   ============================================================================ */
+
+:root {
+  /* === L0–L3 ABYSSAL OBSIDIAN ELEVATION === */
+  --astral-void: #050711;
+  --astral-void-deep: #03040a;
+  --astral-indigo-mist: rgba(30, 52, 108, 0.28);
+  --astral-gold-mist: rgba(242, 215, 158, 0.11);
+
+  --astral-glass-1: rgba(11, 16, 32, 0.74);
+  --astral-glass-2: rgba(15, 22, 42, 0.82);
+  --astral-glass-3: rgba(20, 29, 54, 0.90);
+
+  /* === MOONLIGHT PLATINUM INK === */
+  --astral-platinum: #f6f2ea;
+  --astral-silver: #cbd4e6;
+  --astral-ash: #8f9dbb;
+
+  /* === SINGLE INCANDESCENT LIGHT SOURCE: CHAMPAGNE STARLIGHT === */
+  --astral-gold-core: #fff8e6;
+  --astral-gold: #eed197;
+  --astral-gold-dim: #b8985d;
+  --astral-gold-line: rgba(238, 209, 151, 0.44);
+  --astral-gold-soft: rgba(238, 209, 151, 0.12);
+
+  /* === RESTRAINED ASTRAL & EPISTEMIC PIGMENTS (ZERO NEON / ZERO RAINBOW) === */
+  --astral-blue: #92acd9;
+  --astral-ice: #d6e4f7;
+  --astral-jade: #8dd4b8;
+  --astral-jade-soft: rgba(141, 212, 184, 0.12);
+  --astral-amber: #e5b973;
+  --astral-amber-soft: rgba(229, 185, 115, 0.13);
+  --astral-crimson: #d97e88;
+  --astral-crimson-soft: rgba(217, 126, 136, 0.14);
+
+  /* === HAIRLINES & BORDERS === */
+  --astral-hair: rgba(214, 228, 247, 0.15);
+  --astral-hair-mid: rgba(238, 209, 151, 0.28);
+  --astral-hair-hi: rgba(255, 248, 230, 0.50);
+
+  /* === LOCKED TYPOGRAPHY: PRESET C「楷韵星典」 === */
+  --font-display: "Baskerville", "Didot", "Kaiti SC", "STKaiti", var(--font-marcellus), "Songti SC", Georgia, serif;
+  --font-italic: "Hoefler Text", "Baskerville", "Kaiti SC", Georgia, serif;
+  --font-ui: "Optima", "PingFang SC", "Avenir Next", var(--font-hanken-grotesk), "Hiragino Sans GB", sans-serif;
+  --font-coord: "Optima", "Avenir Next", "PingFang SC", sans-serif;
+  --font-geist-sans: var(--font-ui);
+  --font-geist-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* === GEOMETRY & MOTION === */
+  --astral-chamfer-sm: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  --astral-chamfer-md: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+  --astral-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* === BACKWARD-COMPATIBLE LEGACY ALIASES (UNIFYING ALL /app/* PAGES) === */
+  --bg-obsidian: var(--astral-void);
+  --bg-deep-navy: #070b18;
+  --panel-glass: var(--astral-glass-2);
+  --panel-strong: var(--astral-glass-3);
+  --border-cyan: var(--astral-hair);
+  --signal-cyan: var(--astral-gold);
+  --evidence-gold: var(--astral-gold);
+  --destiny-violet: var(--astral-blue);
+  --verified-green: var(--astral-jade);
+  --risk-red: var(--astral-crimson);
+
+  --text-primary: var(--astral-platinum);
+  --text-secondary: var(--astral-silver);
+  --text-muted: var(--astral-ash);
+  --background: var(--astral-void);
+  --foreground: var(--astral-platinum);
+
+  --mf-background: var(--astral-void);
+  --mf-surface: var(--astral-glass-2);
+  --mf-surface-soft: var(--astral-glass-1);
+  --mf-surface-elevated: var(--astral-glass-3);
+  --mf-ink: var(--astral-platinum);
+  --mf-muted: var(--astral-silver);
+  --mf-subtle: var(--astral-ash);
+  --mf-border: var(--astral-hair);
+  --mf-border-strong: var(--astral-gold-line);
+
+  --mf-accent: var(--astral-gold);
+  --mf-accent-soft: var(--astral-gold-soft);
+  --mf-accent-text: var(--astral-gold-core);
+
+  --mf-source-backed: var(--astral-jade);
+  --mf-source-backed-soft: var(--astral-jade-soft);
+  --mf-source-backed-text: var(--astral-jade);
+
+  --mf-local-assumption: var(--astral-amber);
+  --mf-local-assumption-soft: var(--astral-amber-soft);
+  --mf-local-assumption-text: var(--astral-amber);
+
+  --mf-warning: var(--astral-amber);
+  --mf-warning-soft: var(--astral-amber-soft);
+  --mf-warning-text: var(--astral-amber);
+
+  --mf-danger: var(--astral-crimson);
+  --mf-danger-soft: var(--astral-crimson-soft);
+  --mf-danger-text: #f4bcc2;
+
+  --mf-debug: var(--astral-ash);
+  --mf-debug-soft: rgba(143, 157, 187, 0.12);
+  --mf-debug-text: var(--astral-silver);
+
+  --mf-destiny-climate: var(--astral-blue);
+  --mf-destiny-climate-soft: rgba(146, 172, 217, 0.14);
+  --mf-destiny-climate-text: var(--astral-ice);
+
+  --mf-dark: var(--astral-void-deep);
+  --mf-dark-muted: rgba(246, 242, 234, 0.68);
+  --mf-radius-card: 2px;
+  --mf-radius-control: 2px;
+  --mf-shadow-card: 0 20px 64px rgba(2, 4, 14, 0.62);
+  --mf-shadow-panel: 0 28px 90px rgba(2, 4, 14, 0.78);
+  --mf-shadow-evidence: 0 0 0 1px rgba(238, 209, 151, 0.14), 0 20px 64px rgba(2, 4, 14, 0.65);
+  --mf-shadow-debug: 0 12px 36px rgba(2, 4, 14, 0.45);
+}

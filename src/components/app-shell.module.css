@@ -1,0 +1,441 @@
+.shell:global(.app-cinematic-shell) {
+  min-height: 100dvh;
+  background: transparent;
+  color: var(--astral-platinum);
+}
+
+.shell:global(.app-cinematic-shell)::before,
+.shell:global(.app-cinematic-shell)::after {
+  content: none;
+}
+
+/* ============================================================
+   OBSERVATORY SIDEBAR (V9「星渊寂仪」)
+   ============================================================ */
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  display: flex;
+  width: 236px;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 28px 18px 22px;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 15, 29, 0.94) 0%,
+    rgba(6, 9, 19, 0.96) 55%,
+    rgba(5, 7, 17, 0.98) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(238, 209, 151, 0.14);
+  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.42);
+}
+
+.sidebar::after {
+  content: "";
+  position: absolute;
+  top: 24px;
+  right: -1px;
+  bottom: 24px;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(238, 209, 151, 0.36) 28%,
+    rgba(238, 209, 151, 0.12) 72%,
+    transparent 100%
+  );
+}
+
+.brand {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 4px 2px;
+  border-radius: 6px;
+  color: var(--astral-platinum);
+  text-decoration: none;
+  transition: opacity 180ms ease;
+}
+
+.brand:hover {
+  opacity: 0.94;
+}
+
+.brandRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brandEmblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--astral-gold);
+  filter: drop-shadow(0 0 8px rgba(238, 209, 151, 0.35));
+  flex-shrink: 0;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #fffdf9 0%, #f4efe6 55%, #c9d2e3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.descriptor {
+  color: var(--astral-ash);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+}
+
+.ctaWrap {
+  width: 100%;
+}
+
+.primaryCta {
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.ctaStar {
+  color: var(--astral-gold);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.navDivider {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(238, 209, 151, 0.22) 25%,
+    rgba(238, 209, 151, 0.22) 75%,
+    transparent 100%
+  );
+}
+
+.primaryNav {
+  display: grid;
+  gap: 6px;
+}
+
+.navLink,
+.moreSummary {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--astral-ash);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 150ms ease;
+}
+
+.navSigil {
+  flex-shrink: 0;
+  color: currentColor;
+  opacity: 0.8;
+  transition: opacity 180ms ease, color 180ms ease;
+}
+
+.navLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navLink:hover,
+.moreSummary:hover {
+  background: rgba(238, 209, 151, 0.06);
+  border-color: rgba(238, 209, 151, 0.14);
+  color: var(--astral-platinum);
+}
+
+.navLink:hover .navSigil {
+  opacity: 1;
+  color: var(--astral-gold);
+}
+
+.navLink[aria-current] {
+  background: linear-gradient(
+    90deg,
+    rgba(238, 209, 151, 0.13) 0%,
+    rgba(238, 209, 151, 0.03) 100%
+  );
+  border-color: rgba(238, 209, 151, 0.24);
+  color: var(--astral-platinum);
+}
+
+.navLink[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    var(--astral-gold-core) 0%,
+    var(--astral-gold) 100%
+  );
+  box-shadow: 0 0 10px rgba(238, 209, 151, 0.55);
+}
+
+.navLink[aria-current] .navSigil {
+  color: var(--astral-gold);
+  opacity: 1;
+}
+
+.navNumber {
+  font-variant-numeric: tabular-nums;
+}
+
+.navLink:focus-visible,
+.brand:focus-visible,
+.moreSummary:focus-visible {
+  outline: 2px solid var(--astral-gold);
+  outline-offset: 3px;
+}
+
+.moreSummary {
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid var(--astral-hair);
+}
+
+.moreSummary::-webkit-details-marker {
+  display: none;
+}
+
+.menuIndicator {
+  margin-left: auto;
+}
+
+.sidebarMore[open] .menuIndicator,
+.mobileMore[open] .menuIndicator {
+  transform: rotate(45deg);
+}
+
+.morePanel {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+}
+
+.sidebarFooter {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(238, 209, 151, 0.14);
+}
+
+.language {
+  align-self: flex-start;
+}
+
+.evidence {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--astral-ash);
+  font-size: 11.5px;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+}
+
+.evidenceMark {
+  color: var(--astral-gold);
+  opacity: 0.78;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   MAIN CONTENT AREA
+   ============================================================ */
+.content {
+  min-width: 0;
+}
+
+.formal .content {
+  margin-left: 236px;
+}
+
+.formal .content h1,
+.formal .content h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--astral-platinum);
+}
+
+.shell .content > .page {
+  width: 100%;
+  min-width: 0;
+  max-width: 104rem;
+  padding: 32px 40px 44px;
+}
+
+.shell .content > .page::before {
+  content: none;
+}
+
+.mobileHeader,
+.mobileNav {
+  display: none;
+}
+
+/* ============================================================
+   MOBILE VIEWPORT (< 768px)
+   ============================================================ */
+@media (max-width: 767px) {
+  .sidebar {
+    display: none;
+  }
+
+  .formal .content {
+    margin-left: 0;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .shell .content > .page {
+    padding: 16px 20px 28px;
+  }
+
+  .mobileHeader {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 12px;
+    background: rgba(7, 11, 22, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(238, 209, 151, 0.14);
+  }
+
+  .mobileHeader .wordmark {
+    font-size: 21px;
+  }
+
+  .mobileTools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mobileNav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(238, 209, 151, 0.18);
+    background: rgba(6, 9, 19, 0.94);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.48);
+  }
+
+  .compact {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+
+  .compact[aria-current]::before {
+    top: 0;
+    bottom: auto;
+    left: 22%;
+    right: 22%;
+    width: auto;
+    height: 2px;
+  }
+
+  .mobileLabel {
+    font-size: 11px;
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 359px) {
+  .mobileNav {
+    gap: 4px;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .mobileHeader {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .shell .content > .page {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand,
+  .navLink,
+  .navSigil,
+  .moreSummary {
+    transition: none;
+  }
+
+  .navLink:active,
+  .moreSummary:active {
+    transform: none;
+  }
+}

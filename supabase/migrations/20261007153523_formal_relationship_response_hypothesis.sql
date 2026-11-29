@@ -169,7 +169,7 @@ begin
  select value into actor from jsonb_array_elements(p_world->'agentDefinitions')where value->>'id'=actor_id;
  select value into actor_evidence from jsonb_array_elements(p_world#>'{realityBoundarySnapshot,evidenceLedger,items}')where value->>'claimKey'='formal.agent.'||(actor_source->>'sourceOrdinal');
  select value into assumption from jsonb_array_elements(p_world#>'{realityBoundarySnapshot,assumptionLedger,assumptions}')where value->>'category'='digital_life_rule_'||(p_rule->>'key');
- if actor is null or actor->>'actorType' is distinct from case when actor_source->>'role'='group' then 'organization' when actor_source->>'role'='npc' then 'third_party' else 'self' end or actor_evidence is null or assumption is null or not actor->'realEvidenceIds' @> jsonb_build_array(actor_evidence->'id')
+ if actor is null or actor->>'actorType' is distinct from (case when actor_source->>'role'='group' then 'organization' when actor_source->>'role'='npc' then 'third_party' else 'self' end) or actor_evidence is null or assumption is null or not actor->'realEvidenceIds' @> jsonb_build_array(actor_evidence->'id')
   or not exists(select 1 from jsonb_array_elements(actor_evidence->'provenance')p where p->>'sourceRef'='agent_snapshot:'||(rules->>'agentSnapshotId')||':'||(actor_source->>'sourceAgentId')and (p->>'capturedAt')::timestamptz=(p_world#>>'{realityBoundarySnapshot,updatedAt}')::timestamptz)
   or e->'causalRealEvidenceIds' is distinct from jsonb_build_array(actor_evidence->'id')
   or e->'causalAssumptionIds' is distinct from jsonb_build_array(assumption->'id')
@@ -179,7 +179,7 @@ begin
   or not p_world->'appliedTransitionCommandIds' @> jsonb_build_array(e->'commandId')
   or e->>'evidenceClass' is distinct from 'world_transition_simulation_evidence' or e->'engineVersion' is distinct from p_world->'engineVersion'
   or (e->>'afterRevision')::integer<>(e->>'beforeRevision')::integer+1 or (e->>'afterRevision')::integer>(p_world->>'revision')::integer
-  or assumption->>'subjectType' is distinct from case when actor_source->>'role' in ('npc','group')then 'third_party' else 'self' end
+  or assumption->>'subjectType' is distinct from (case when actor_source->>'role' in ('npc','group')then 'third_party' else 'self' end)
   or assumption->>'epistemicStatus' is distinct from 'confirmed_for_simulation' or assumption->>'confirmationStatus' is distinct from 'confirmed'
   or assumption->>'confirmationRequirement' is distinct from 'required' or assumption->>'impactLevel' is distinct from 'high'
   or assumption->>'statement' is distinct from '用户确认的条件模拟规则：'||(p_rule#>>'{operation,actionType}')||'。依据：'||(p_rule->>'evidenceSummary')
@@ -449,7 +449,7 @@ begin
   all_inactive:=all_inactive and expected_status<>'active';
   if source_resource is null or resource is distinct from jsonb_build_object('resourceKey',authorized->'resourceKey','label',source_resource->'label','unit',source_resource->'unit','profileResourceKey',source_resource->'key','resourceType',source_resource->'resourceType','maximum',source_resource->'maximum','classification',source_resource->'classification','evidenceSummary',source_resource->'evidenceSummary','status',expected_status,'totalBudgetLimit',authorized->'totalBudgetLimit','initialAvailable',source_resource->'available','minimum',source_resource->'minimum','neutralAmount',case when expected_status='active' then neutral else 0 end,'declaredRate',source_resource->'usePerTick','explicitRulePresent',explicit_rule,'assumptionCategory','formal_default_planning_resource_'||resource_ordinal::text)then return false;end if;
  end loop;
- if planning->>'status' is distinct from case when all_inactive then 'inactive' else 'active' end then return false;end if;
+ if planning->>'status' is distinct from (case when all_inactive then 'inactive' else 'active' end) then return false;end if;
  if jsonb_typeof(p_bundle->'defaultPlanningTraces') is distinct from 'array'
   or jsonb_array_length(p_bundle->'defaultPlanningTraces')<>3
   or jsonb_array_length(p_bundle#>'{trajectoryAnalysis,trajectories}')<>3
@@ -473,7 +473,7 @@ begin
   select value into entity from jsonb_array_elements(world->'entities') where value->>'id'=entity_id and value->>'agentDefinitionId'=actor_id;
   select value into actor_evidence from jsonb_array_elements(world#>'{realityBoundarySnapshot,evidenceLedger,items}')where value->'id'=actor->'realEvidenceIds'->0;
   if actor is null or entity is null or actor_evidence->>'claimKey' is distinct from 'formal.agent.'||(source_actor->>'sourceAgentOrdinal')
-   or not exists(select 1 from jsonb_array_elements(actor_evidence->'provenance')p where p->>'sourceRef'='agent_snapshot:'||(graph->>'agent_snapshot_id')||':'||(source_actor->>'sourceAgentId)
+   or not exists(select 1 from jsonb_array_elements(actor_evidence->'provenance')p where p->>'sourceRef'='agent_snapshot:'||(graph->>'agent_snapshot_id')||':'||(source_actor->>'sourceAgentId')
     and (p->>'capturedAt')::timestamptz=(p_bundle#>>'{forecastTiming,boundaryAt}')::timestamptz)then return false;end if;
   sample_namespace:='formal_'||(p_bundle->>'policyFingerprint')||'_'||(trajectory->>'trajectorySeed');
   for rule in select value from jsonb_array_elements(p_bundle#>'{inputSnapshot,digitalLifeModel,rules,actions}')where value->>'pathKey'=path_key loop

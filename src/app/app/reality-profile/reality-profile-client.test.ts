@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -6,10 +7,23 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 import { RealityProfileClient } from "./reality-profile-client";
+import { RealityProfileEditor } from "@/components/reality-profile/profile-editor";
+import { createEmptyRealityProfileDraft } from "@/lib/reality-profile/profile";
 
 describe("Reality Profile editor", () => {
-  it("renders each review field and keeps unknown as the honest initial state", () => {
+  it("starts with fourteen dimension entries and waits for account data before showing counts", () => {
     const html = renderToStaticMarkup(createElement(RealityProfileClient));
+
+    expect((html.match(/aria-label="查看/g) ?? [])).toHaveLength(14);
+    expect(html).toContain("资料读取完成后显示分类统计");
+    expect(html).toContain("用于推演的结构化资源");
+    expect(html).toContain("保存当前正式链资料");
+    expect(html).not.toContain("林禾");
+    expect(html).not.toContain("textarea");
+  });
+
+  it("preserves the default complete editor for intake and review consumers", () => {
+    const html = renderToStaticMarkup(createElement(RealityProfileEditor, { profile: createEmptyRealityProfileDraft(), disabled: true, onChange: () => undefined }));
 
     expect(html).toContain("生活气候");
     expect(html).toContain("资源");
@@ -30,18 +44,17 @@ describe("Reality Profile editor", () => {
     expect(html).toContain("新增结构化资源");
     expect(html).toContain("每次受控行动的资源变化量");
     expect(html).toContain("明确未知");
-    expect(html).toContain("保存当前正式链资料");
     expect(html).toContain("disabled");
   });
 });
 
 it("offers model review only after a successful Reality save and clears that success entry on a failed save", async () => {
   const require = createRequire(import.meta.url);
-  const { chromium } = require(path.join(process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules", "playwright"));
+  const { chromium } = require(path.join(process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules"), "playwright"));
   const fixture = `import React from 'react';import {createRoot} from 'react-dom/client';import {RealityProfileClient} from '@/app/app/reality-profile/reality-profile-client';import {createEmptyRealityProfileDraft} from '@/lib/reality-profile/profile';globalThis.React=React;window.profileTest={fail:true};window.fetch=async(url,init)=>{if(init?.method==='PUT'&&window.profileTest.fail)return new Response(JSON.stringify({error_code:'persistence_failed'}),{status:500});return new Response(JSON.stringify({profile:createEmptyRealityProfileDraft()}))};createRoot(document.getElementById('root')).render(React.createElement(RealityProfileClient));`;
   const built = await build({ configFile: false, root: process.cwd(), logLevel: "silent", resolve: { alias: { "@": path.join(process.cwd(), "src"), "next/link": "virtual:link" } }, plugins: [{ name: "reality-continuation-fixture", resolveId(id) { if (id.startsWith("virtual:")) return `\0${id}`; }, load(id) { if (id === "\0virtual:fixture") return fixture; if (id === "\0virtual:link") return "import React from 'react';export default function Link(props){return React.createElement('a',props)}"; } }], build: { write: false, minify: false, rollupOptions: { input: "virtual:fixture", output: { format: "iife", name: "RealityContinuation" } } } });
   const bundle = (Array.isArray(built) ? built[0] : built) as { output: Array<{ type: string; code?: string }> };
-  const browser = await chromium.launch({ executablePath: process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+  const browser = await chromium.launch({ executablePath: testBrowserExecutable, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } }); page.setDefaultTimeout(4000);
     await page.setContent('<html lang="zh"><body><div id="root"></div></body></html>');

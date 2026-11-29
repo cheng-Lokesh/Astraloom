@@ -120,7 +120,7 @@ describe("M2.1 formal entry and legacy isolation", () => {
     expect(intake).toContain('"90_days"');
     expect(intake).toContain('fetch("/api/seed-context"');
     expect(intake).toContain("crypto.randomUUID()");
-    expect(intake).toContain('href="/app/new/people"');
+    expect(intake).toContain('encodeURIComponent(receipt.seedContext.id)');
     expect(intake).not.toMatch(/Track B|1_year|3_years|5_years|localStorage|getRepositories|repository-provider|saveLocalDraft|local-first|remains on this device|Confirm people/i);
   });
 
@@ -186,7 +186,8 @@ describe("M2.1 formal entry and legacy isolation", () => {
   it("shows an honest no-run empty state while preserving the run-id status branch", async () => {
     const running = await source("src/app/app/simulation/running/running-workbench.tsx");
 
-    expect(running).toContain("当前没有正在运行的沙盘");
+    expect(running).toContain("选择要查看的推演");
+    expect(running).not.toContain("当前没有正在运行的沙盘");
     expect(running).toContain('href="/app/dashboard"');
     expect(running).toContain('href="/app/new/scene"');
     expect(running).toContain('href="/app/archive"');

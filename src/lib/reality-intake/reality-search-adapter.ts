@@ -90,6 +90,7 @@ export async function runGenericHttpRealitySearch({
   try {
     const response = await fetch(config.endpoint, {
       method: "POST",
+      signal: AbortSignal.timeout(5_000),
       headers: {
         "content-type": "application/json",
         ...(config.apiKey ? { authorization: `Bearer ${config.apiKey}` } : {}),

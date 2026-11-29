@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { build } from "vite";
@@ -12,8 +13,8 @@ async function bundle() {
 }
 describe("B3 full-life journey discoverability in real mounted Chrome", () => {
   for (const width of [375, 1280]) it(`offers the separate multi-domain journey while preserving legacy at ${width}px`, async () => {
-    const { chromium } = createRequire(import.meta.url)("C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
-    const browser = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+    const { chromium } = createRequire(import.meta.url)("playwright");
+    const browser = await chromium.launch({ executablePath: testBrowserExecutable, headless: true });
     try {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const errors: string[] = [];

@@ -1,3 +1,4 @@
+import { testBrowserExecutable } from "@/test/browser-runtime";
 import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -89,7 +90,7 @@ describe("environment model UI", () => {
 
 it("upgrades a legacy source explicitly, edits environment rules and replays exact Save and Run requests at 375px", async () => {
   const require = createRequire(import.meta.url);
-  const { chromium } = require(path.join(process.env.CODEX_BROWSER_MODULES ?? "C:/Users/clf04/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules", "playwright"));
+  const { chromium } = require(path.join(process.env.CODEX_BROWSER_MODULES ?? (process.cwd() + "/node_modules"), "playwright"));
   const fixture = `import React from 'react';import {createRoot} from 'react-dom/client';import {FormalRunStarter} from '@/components/formal-sandbox/run-starter';globalThis.React=React;
   const context=${JSON.stringify(context)};const {variables,...legacy}=context;const sourceContext={signature:'a'.repeat(64),modelContext:legacy};const preparedSourceContext={version:'digital-life-model-draft-source-v2',signature:'b'.repeat(64),modelContext:context};
   let draft={version:'digital-life-model-draft-v1',status:'current',currentRevision:2,horizonDays:30,sourceContext,currentSourceContext:sourceContext,draftRules:${JSON.stringify(empty)}};
@@ -98,7 +99,7 @@ it("upgrades a legacy source explicitly, edits environment rules and replays exa
   window.fetch=async(url,init)=>{url=String(url);const result=data=>new Response(JSON.stringify({ok:true,...data}));if(url.includes('model-context'))return result({context});if(url.includes('model-draft')){if(url.includes('prepare_version')){window.environmentTest.prepares++;return result({draft,preparedSourceContext})}if(!init?.body)return result({draft});const input=JSON.parse(init.body);window.environmentTest.saves.push(input);if(window.environmentTest.failSave)return new Response(JSON.stringify({ok:false,error_code:'persistence_failed'}),{status:500});draft={...draft,version:input.version,currentRevision:3,sourceContext:input.sourceContext,currentSourceContext:input.sourceContext,draftRules:input.draftRules};return result({draft,idempotent:true})}if(url.includes('planning-context')||url.includes('calibration-context'))return new Response(JSON.stringify({ok:false,error_code:'unavailable'}),{status:500});if(url==='/api/sandbox/runs'){window.environmentTest.runs.push(JSON.parse(init.body));if(window.environmentTest.failRun)return new Response(JSON.stringify({ok:false,error_code:'persistence_failed'}),{status:500});return result({idempotent:true,run:{id:'60000000-0000-4000-8000-000000000001',status:'completed'}})}throw Error('unexpected request')};createRoot(document.getElementById('root')).render(React.createElement(FormalRunStarter,{currentDraftMode:true}));`;
   const built = await build({ configFile: false, root: process.cwd(), logLevel: "silent", resolve: { alias: { "@": path.join(process.cwd(), "src"), "next/navigation": "virtual:navigation", "next/link": "virtual:link" } }, plugins: [{ name: "environment-ui-fixture", resolveId(id) { if (id.startsWith("virtual:")) return `\0${id}`; }, load(id) { if (id === "\0virtual:fixture") return fixture; if (id === "\0virtual:navigation") return "export function useRouter(){return {push:url=>window.environmentTest.navigated=url}}"; if (id === "\0virtual:link") return "import React from 'react';export default function Link(props){return React.createElement('a',props)}"; } }], build: { write: false, minify: false, rollupOptions: { input: "virtual:fixture", output: { format: "iife", name: "EnvironmentModel" } } } });
   const bundle = (Array.isArray(built) ? built[0] : built) as { output: Array<{ type: string; code?: string }> };
-  const browser = await chromium.launch({ executablePath: process.env.CODEX_BROWSER_EXECUTABLE ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+  const browser = await chromium.launch({ executablePath: testBrowserExecutable, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } }); page.setDefaultTimeout(5000);
     const errors: string[] = []; page.on("pageerror", (error: Error) => errors.push(error.message));
