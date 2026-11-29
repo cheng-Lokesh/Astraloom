@@ -119,7 +119,7 @@ function HistoryComparisonColumn({
         variant="secondary"
         className="mt-4 !min-h-10 !w-auto px-4 text-xs"
       >
-        打开完整结果 →
+        打开这份结果与现实观察
       </Button>
 
       <section className="mt-5 border-t border-white/10 pt-4">
@@ -170,9 +170,9 @@ export function HistoryComparisonPanel({
   return (
     <section aria-labelledby={titleId} className="mt-10 border-t border-white/10 pt-8">
       <h2 id={titleId} className="text-xl font-semibold text-[var(--text-primary)]">
-        两次推演对比
+        两份历史记录并排对照
       </h2>
-      <p className="mt-2 text-sm">两次推演的初始处境或关系网络可能不同。</p>
+      <p className="mt-2 text-sm">两次推演的初始处境或关系网络可能不同。并排查看可以找出差异，不能单凭差异判断因果。</p>
       <HistoryComparisonDetails left={columns[0].projection} right={columns[1].projection} />
       <div className="mt-5 grid min-w-0 gap-4 lg:grid-cols-2">
         {columns.map((column, index) => (
@@ -256,7 +256,7 @@ export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailable
       const response = await createFormalSandboxClient().history(12, cursor, horizon);
       if (requestVersion !== historyRequestVersion.current) return;
       if (!response.ok) {
-        setMessage("加载更多记录失败，请重试。");
+        setMessage("较早的记录暂时无法读取，可以重试。");
         return;
       }
       setItems((current) => {
@@ -268,7 +268,7 @@ export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailable
       });
       setCursor(response.data.next_cursor);
     } catch {
-      if (requestVersion === historyRequestVersion.current) setMessage("加载更多记录失败，请重试。");
+      if (requestVersion === historyRequestVersion.current) setMessage("较早的记录暂时无法读取，可以重试。");
     } finally {
       if (requestVersion === historyRequestVersion.current) setPageLoading(false);
     }
@@ -354,6 +354,7 @@ export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailable
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
+            <ButtonLink href="/app/new/life-climate/b3" variant="secondary">查看长期路径历史</ButtonLink>
             <ButtonLink
               href="/app/new/intake"
               variant="eclipse"
@@ -386,11 +387,11 @@ export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailable
               {message || "暂时无法读取历史记录，请重试。"}
             </p>
             <Button onClick={retryHistory} className="mt-4 !min-h-10 !w-auto !text-sm">
-              重新加载
+              重新读取历史
             </Button>
           </div>
         ) : null}
-        {phase === "ready" && completedItems.length === 0 ? (
+        {phase === "ready" && completedItems.length === 0 && !cursor ? (
           <div className="mt-6 rounded-xl border border-dashed border-white/15 p-6">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               {horizon ? "这个时间范围还没有记录" : "还没有已完成的推演"}
@@ -415,7 +416,7 @@ export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailable
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 id="history-list-title" className="text-base font-semibold text-[var(--text-primary)]">
-                  全部记录
+                  已保存的近期推演
                 </h2>
                 <p role="status" className="mt-1 text-xs text-[var(--text-muted)]">
                   已选 {selectedRuns.length} / 2 条用于对比
@@ -428,7 +429,7 @@ export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailable
                 loadingLabel="加载对比中…"
                 className="!min-h-10 !w-full !px-4 !text-xs sm:!w-auto"
               >
-                对比所选记录
+                比较所选记录
               </Button>
             </div>
 
@@ -440,7 +441,7 @@ export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailable
 
             {visibleItems.length === 0 ? (
               <p className="mt-5 border-t border-white/10 pt-5 text-sm text-[var(--text-muted)]">
-                没有匹配的记录，可以修改筛选条件。
+                <strong role="heading" aria-level={3}>当前已加载记录中没有匹配结果</strong>。可以调整筛选条件。
               </p>
             ) : (
               <ol className="mt-3 divide-y divide-white/10">
@@ -507,7 +508,7 @@ export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailable
             variant="secondary"
             className="mt-5 !min-h-10 !w-auto !px-4 !text-xs"
           >
-            加载更早记录
+            读取较早记录
           </Button>
         ) : null}
 

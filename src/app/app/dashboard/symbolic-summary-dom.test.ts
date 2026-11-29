@@ -49,7 +49,7 @@ describe.skipIf(!existsSync(path.join(runtime, "playwright")) || !existsSync(exe
       await page.setContent('<html lang="zh"><body><div id="root"></div></body></html>');
       await page.evaluate(value => { window.symbolicFixture = value; }, { status: scenario.status, lens: scenario.lens, hold: true });
       await page.addScriptTag({ content: code });
-      await page.getByRole("heading", { name: "把现实放稳，再展开可能" }).waitFor();
+      await page.getByRole("heading", { name: "把眼前的关键决定，先放进沙盘预演一遍" }).waitFor();
       await page.evaluate(() => document.querySelector<HTMLElement>("[data-dashboard-details] > summary")?.click(), undefined);
       await page.getByRole("region", { name: "可选象征框架" }).waitFor();
       expect(await page.evaluate(() => document.body.textContent, undefined)).toContain("正在读取象征框架");

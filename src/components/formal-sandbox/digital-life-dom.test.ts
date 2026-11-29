@@ -56,7 +56,7 @@ it.skipIf(!existsSync(playwrightPath) || !existsSync(browserExecutable))("uses r
     await page.getByRole("button", { name: "加入本次规则" }).click();
     expect(await page.getByRole("button", { name: /移除行动/ }).count()).toBe(2);
     await page.getByLabel("运行时间窗口").selectOption("30");
-    await page.waitForFunction(() => Boolean(document.body.textContent?.includes("原规则已清空")));
+    await page.waitForFunction(() => Boolean(document.body.textContent?.includes("原规则与规划授权已清空")));
     expect(await page.getByRole("button", { name: /移除行动/ }).count()).toBe(0);
     await page.getByLabel("行动人物").selectOption("person-4");
     await page.getByLabel("询问对象").selectOption("person-8");
@@ -85,7 +85,7 @@ it.skipIf(!existsSync(playwrightPath) || !existsSync(browserExecutable))("uses r
     await page.getByRole("button", { name: "开始 30 天运行", exact: true }).click();
     await page.waitForFunction(() => Boolean(window.navigation));
     expect(await page.evaluate(() => window.requests.map(item => item.horizon_days))).toEqual([30, 30]);
-    expect(await page.evaluate(() => window.requests.every(item => item.idempotency_key === window.requests[0].idempotency_key))).toBe(true);
+    expect(await page.evaluate(() => new Set(window.requests.map(item => item.idempotency_key)).size)).toBe(2);
     expect(await page.evaluate(() => window.requests.every(item => item.digital_life_rules.actions.length === 1))).toBe(true);
 
     const expirationPage = await browser.newPage({ viewport: { width: 375, height: 812 } });

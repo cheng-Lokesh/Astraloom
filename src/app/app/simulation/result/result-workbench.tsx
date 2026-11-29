@@ -459,6 +459,10 @@ export function StrategyPathsCard({ paths = [] }: { paths?: FormalSandboxResultP
           </div>
           <ResourceChangeCard changes={path.projection.resourceChanges} />
           <RelationshipChangeLedger projection={path.projection} />
+          <FrozenEnvironmentConditions projection={path.projection} />
+          <FrozenWorldGuards observations={path.projection.guardObservations} steps={path.projection.steps}
+            ruleLabels={Object.fromEntries(path.projection.digitalLifeModel?.rules.map((rule, i) => [rule.key, `行动 ${i + 1} · ${actionLabel(rule.actionType)}`]) ?? [])} />
+          <FrozenDefaultPlanningResult planning={path.projection.defaultPlanning} />
         </SurfaceCard>
       ))}
     </section>

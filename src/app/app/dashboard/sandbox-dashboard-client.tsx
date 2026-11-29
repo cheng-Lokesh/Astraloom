@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button, ButtonLink, MonolithCard } from "@/components/ui-foundation";
-import type { SandboxOverview } from "@/lib/sandbox-overview/overview.server";
+import { sandboxOverviewSchema, type SandboxOverview } from "@/lib/sandbox-overview/overview-schema";
 import { DashboardWorkspace } from "./dashboard-sections";
 
 type Load =
@@ -62,16 +62,9 @@ export async function readDashboardOverview(
     } | null;
     if (!response.ok || body?.ok !== true || !body.overview) return { phase: "error" };
     if (body.overview.authenticated === false) return { phase: "unauthenticated" };
-    if (
-      body.overview.authenticated !== true ||
-      !body.overview.nextAction?.href ||
-      !body.overview.people ||
-      !body.overview.reality ||
-      !body.overview.world
-    ) {
-      return { phase: "error" };
-    }
-    return { phase: "ready", overview: body.overview };
+    const parsed = sandboxOverviewSchema.safeParse(body.overview);
+    if (!parsed.success) return { phase: "error" };
+    return { phase: "ready", overview: parsed.data };
   } catch {
     return { phase: "error" };
   }
@@ -99,7 +92,7 @@ export function DashboardLoadState({
         {state.phase === "loading" ? (
           <>
             <p role="status" className="mt-4 text-sm text-[var(--astral-silver)]">
-              正在校准你的星渊推演空间…
+              正在读取我的沙盘…
             </p>
             <div aria-hidden="true" className="mt-6 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
               <div className="h-36 animate-pulse border border-[var(--astral-hair)] bg-[var(--astral-glass-1)] motion-reduce:animate-none" />
@@ -112,7 +105,7 @@ export function DashboardLoadState({
               请先登录后查看你的个人沙盘。
             </p>
             <ButtonLink href={loginHref} variant="eclipse" className="mt-5 !min-h-11 !w-auto">
-              前往登录
+              登录后继续
             </ButtonLink>
           </>
         ) : (
@@ -121,7 +114,7 @@ export function DashboardLoadState({
               加载沙盘时遇到一点问题，请重试。
             </p>
             <Button onClick={onRetry} variant="eclipse" className="mt-5 !min-h-11 !w-auto">
-              重新加载
+              重新读取
             </Button>
           </>
         )}

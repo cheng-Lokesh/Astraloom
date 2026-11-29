@@ -20,6 +20,9 @@ import { useProductWorkspace } from "@/lib/product-workspace/store";
 import type { SandboxOverview } from "@/lib/sandbox-overview/overview.server";
 import { FormalIntakeClient, type PresetKey } from "../new/intake/formal-intake-client";
 
+import { DashboardCurrentModelSummary } from "./current-model-summary";
+import { DashboardSymbolicSummary } from "./symbolic-summary";
+
 const scenarios = [
   {
     numeral: "PLATE I",
@@ -175,6 +178,11 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
               补充现实档案 →
             </Link>
           </div>
+          <Link href={overview.nextAction.href} className="mb-3 inline-flex min-h-11 items-center text-sm text-[var(--astral-gold)]">
+            {{ sign_in: "登录后继续", start_intake: "填写这次处境", review_people: "核对本次人物",
+              build_agents: "生成数字成员", review_graph: "核对人物关系", start_run: "开始推演",
+              start_next_run: "开始下一次推演", open_running: "查看进行中的推演", open_latest_result: "打开最近结果" }[overview.nextAction.kind]}
+          </Link>
           <ol className="grid grid-cols-2 gap-3">
             {meridianSteps.map((step) => (
               <li
@@ -213,10 +221,10 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
         </div>
         {overview.people.items.length > 0 && (
           <details className="border-t border-[var(--astral-hair)] pt-3 text-sm md:col-span-2">
-            <summary className="cursor-pointer py-2">查看已保存的成员与关系</summary>
+            <summary className="cursor-pointer py-2">数字生命成员与当前关系</summary>
             <ul className="space-y-1 py-2">
               {overview.people.items.map((person) => (
-                <li key={person.key}>{person.label} · {person.relationship}</li>
+                <li key={person.key}>{person.label} · {{ user_core: "本人", user_variant: "平行自我", npc: "关键人物" }[person.kind]} · {person.relationship}</li>
               ))}
             </ul>
             {overview.relations.items.length > 0 && <ul className="space-y-1 border-t border-[var(--astral-hair)] py-2">
@@ -227,6 +235,25 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
           </details>
         )}
       </section>
+
+      <details data-dashboard-details className="border border-[var(--astral-hair)] p-5 text-sm">
+        <summary className="cursor-pointer py-2">查看完整资料与依据</summary>
+        <div className="mt-3 space-y-4">
+          {overview.resources.state === "saved_profile" && <section><h3>当前资源</h3>
+            {overview.resources.items.map((item, i) => <div key={i} className="mt-2">
+              <p>{item.label}{"kind" in item && ` · ${item.available} ${item.unit}`}</p>
+              {"kind" in item && <p>范围 {item.minimum}–{item.maximum} {item.unit}{item.usePerTick !== null && ` · 每次行动变化 ${item.usePerTick} ${item.unit}`}</p>}
+              <p>{item.evidenceSummary}</p>
+            </div>)}
+          </section>}
+          {overview.constraints.state === "saved_profile" && <section><h3>当前限制</h3>
+            {overview.constraints.items.map((item, i) => <p key={i}>{item.label}{"kind" in item && ` · ${item.resourceLabel} · ${item.deadline}`} · {item.evidenceSummary}</p>)}
+          </section>}
+          {overview.feedback.exists && <p>已有反馈记录</p>}
+          <DashboardCurrentModelSummary />
+          <DashboardSymbolicSummary />
+        </div>
+      </details>
 
       {/* Secondary Smoked-Glass Section: Active & Recent Runs */}
       {active || latest ? (
@@ -248,14 +275,14 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
               href="/app/archive"
               className="inline-flex min-h-11 items-center text-xs tracking-[0.08em] text-[var(--astral-gold)] underline-offset-4 transition hover:text-[var(--astral-gold-core)] hover:underline"
             >
-              推演档案 · {overview.history.count} 条 →
+              历史记录 · 可查看 {overview.history.count} 条 →
             </Link>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             {active ? (
               <article className="space-y-4 border border-[rgba(146,172,217,0.34)] bg-[var(--astral-glass-2)] p-6">
-                <EpistemicSigil state="simulation">正在推演</EpistemicSigil>
+                <EpistemicSigil state="simulation">推演进行中</EpistemicSigil>
                 <p className="text-sm leading-6 text-[var(--astral-silver)]">
                   沙盘正在推演多条路径的演变节点，随时可进入 3D 深空沙盘查看实时进度。
                 </p>

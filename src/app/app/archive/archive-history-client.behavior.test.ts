@@ -59,7 +59,7 @@ describe("ArchiveHistoryClient completed-result boundary",()=>{
 
     selectors[2].props?.onChange?.();
 
-    expect(state.stateSetterCalls).toContainEqual({index:6,value:"一次最多比较两条记录；请先取消一条选择。"});
+    expect(state.stateSetterCalls).toContainEqual({index:6,value:"一次最多对比两条记录，请先取消一条。"});
     expect(state.stateSetterCalls.filter((call)=>call.index===7)).toEqual([]);
     expect(state.reducerActions).toEqual([]);
   });

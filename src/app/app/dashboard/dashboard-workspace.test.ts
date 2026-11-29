@@ -16,12 +16,12 @@ const render = (changes: Partial<SandboxOverviewSource> = {}) => renderToStaticM
 describe("account dashboard workspace", () => {
   it("starts with the Figma workspace and one current next action, leaving unknown details empty", () => {
     const html = render();
-    expect(html).toContain("把现实放稳，再展开可能");
-    expect(html).toContain("继续你的探索");
-    expect(html).toContain("还没有已完成的推演");
+    expect(html).toContain("把眼前的关键决定，先放进沙盘预演一遍");
+    expect(html).toContain("填写这次处境");
+    expect(html).not.toContain("打开最近结果");
     expect(html).toContain("现实观察");
-    expect(html).toContain("我的主分身");
-    expect(html).toContain("核对14维资料");
+    expect(html).toContain("本人记录的现实近况");
+    expect(html).toContain('href="/app/reality-profile"');
     expect(html).toContain('data-dashboard-primary="true"');
     expect(html.match(/data-dashboard-primary="true"/g)).toHaveLength(1);
     expect(html).not.toMatch(/林禾|60,000|60000|社区服务的费用|原职业示例工作台/);
@@ -53,7 +53,7 @@ describe("account dashboard workspace", () => {
     expect(html).toContain("推演进行中");
     expect(html).toContain("最近完成的推演");
     expect(html).toContain("历史记录 · 可查看 2 条");
-    expect(html).not.toMatch(/完成率|准确率|\d+%|待回访 2/);
+    expect(html.replace(/<[^>]+>/g, "")).not.toMatch(/完成率|准确率|\d+%|待回访 2/);
   });
 
   it("does not describe feedback presence as completed real-world follow-up", () => {
@@ -102,6 +102,11 @@ describe("dashboard reads and recovery", () => {
     expect(await readDashboardOverview(fetcher)).toEqual({ phase: "error" });
     expect(await readDashboardOverview(fetcher)).toEqual({ phase: "ready", overview });
     expect(fetcher.mock.calls.every(call => call[0] === "/api/sandbox-overview")).toBe(true);
+  });
+
+  it("turns an incomplete account response into a recoverable error before rendering", async () => {
+    const overview = { ...buildSandboxOverview(source()), resources: null };
+    expect(await readDashboardOverview(async () => Response.json({ ok: true, overview }))).toEqual({ phase: "error" });
   });
 
   it("passes cancellation and no-store to the account request and rejects missing overview", async () => {

@@ -144,7 +144,7 @@ describe.skipIf(!existsSync(path.join(runtime, "playwright")) || !existsSync(exe
       await page.getByRole("button", { name: "比较所选记录", exact: true }).click();
       await page.getByRole("heading", { name: "两份历史记录并排对照", exact: true }).waitFor();
       const text = await page.evaluate(() => document.body.textContent ?? "", undefined);
-      expect(text).toContain("第一份冻结事实"); expect(text).toContain("第二份冻结事实"); expect(text).toContain("不是受控因果实验");
+      expect(text).toContain("第一份冻结事实"); expect(text).toContain("第二份冻结事实"); expect(text).toContain("不能单凭差异判断因果");
       expect(await page.evaluate(() => window.historyFixture.resultCalls, undefined)).toEqual(["first", "second"]);
       await page.getByRole("searchbox", { name: "搜索已加载记录" }).fill("30");
       expect(await page.getByRole("heading", { name: "两份历史记录并排对照", exact: true }).count()).toBe(0);

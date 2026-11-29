@@ -42,7 +42,7 @@ describe.skipIf(!existsSync(path.join(runtime, "playwright")) || !existsSync(exe
       await page.waitForFunction(() => window.dashboardRedirects.length === 1);
       expect(await page.evaluate(() => window.dashboardRedirects, undefined)).toEqual(["/login?next=%2Fapp%2Fdashboard"]);
       expect(await page.getByRole("link", { name: "登录后继续" }).count()).toBe(1);
-      expect(await page.getByRole("heading", { name: "我的主分身" }).count()).toBe(0);
+      expect(await page.getByRole("heading", { name: "把眼前的关键决定，先放进沙盘预演一遍" }).count()).toBe(0);
     } finally { await page.close(); }
   });
 
@@ -54,7 +54,7 @@ describe.skipIf(!existsSync(path.join(runtime, "playwright")) || !existsSync(exe
       expect(await page.evaluate(() => document.body.textContent, undefined)).not.toContain("internal_private_detail");
       await page.evaluate(() => { window.dashboardFixture.status = 200; }, undefined);
       await retry.click();
-      await page.getByRole("heading", { name: "我的主分身" }).waitFor();
+      await page.getByRole("heading", { name: "把眼前的关键决定，先放进沙盘预演一遍" }).waitFor();
       expect(await page.evaluate(() => document.querySelector("details[data-dashboard-details]")?.hasAttribute("open"), undefined)).toBe(false);
       await page.evaluate(() => { (document.querySelector("details[data-dashboard-details] summary") as HTMLElement).click(); }, undefined);
       expect(await page.evaluate(() => document.querySelector("details[data-dashboard-details]")?.hasAttribute("open"), undefined)).toBe(true);

@@ -40,6 +40,7 @@ it("offers explicit reconciliation of a stale saved model after only Reality pro
     expect(await page.getByRole("button", { name: "应用核对结果到当前草稿", exact: true }).isDisabled()).toBe(true);
     await page.getByLabel("行动 2 核对新条件").fill("需要重新协调");
     await page.getByRole("button", { name: "应用核对结果到当前草稿", exact: true }).click();
+    await page.waitForFunction("document.body.textContent.includes('核对结果已装入当前草稿')");
     await page.getByLabel("修订投入量", { exact: true }).waitFor();
     expect(await page.getByLabel("修订投入量", { exact: true }).inputValue()).toBe("4");
     expect(await page.getByLabel("我重新确认行动 1 的模拟假设").isChecked()).toBe(false);

@@ -119,8 +119,7 @@ describe.skipIf(!existsSync(path.join(runtime, "playwright")) || !existsSync(exe
       await authorize(page);
       await page.evaluate(() => { window.planningFixture.failWrite = false; window.planningFixture.staleWrite = true; });
       await page.getByRole("button", { name: "开始 30 天运行", exact: true }).click();
-      await page.getByRole("alert").waitFor();
-      expect(await page.evaluate(() => document.body.textContent?.includes("旧规划授权已清空"))).toBe(true);
+      await page.waitForFunction(() => Boolean(document.body.textContent?.includes("旧规划授权已清空")));
       expect(await page.getByLabel("授权默认规划 · 时间").count()).toBe(0);
       await page.evaluate(() => { window.planningFixture.holdRead = true; });
       await page.getByRole("button", { name: "重新读取模型与规划来源", exact: true }).click();
