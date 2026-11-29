@@ -129,9 +129,7 @@ function selectOwnerSeed(seeds: FormalSeed[], requestedSeedId?: string) {
   return { seed: newestSeed(seeds), selectionFallback: Boolean(requestedSeedId) };
 }
 
-function confirmedPeople(people: FormalAgentPerson[]) {
-  return people.filter((person) => person.status === "confirmed");
-}
+
 
 function safeAgents(snapshot: FormalAgentSnapshot | null, agents: FormalAgent[]) {
   if (!snapshot) return agents.length === 0;
@@ -171,7 +169,7 @@ export class FormalAgentsController {
   }
 
   get canGenerate() {
-    return this.state.phase === "ready" && !this.inFlight && confirmedPeople(this.state.people).length > 0;
+    return this.state.phase === "ready" && !this.inFlight && Boolean(this.state.seed);
   }
 
   async recover(requestedSeedId?: string) {
@@ -212,11 +210,6 @@ export class FormalAgentsController {
 
   async generate(includeParallelSelves: boolean): Promise<boolean> {
     if (this.inFlight || this.state.phase !== "ready" || !this.state.seed) return false;
-    if (!confirmedPeople(this.state.people).length) {
-      this.state = { ...this.state, notice: "Confirm at least one saved person before generating Agents." };
-      return false;
-    }
-
     const seedId = this.state.seed.id;
     this.inFlight = true;
     this.state = { ...this.state, notice: null, pendingGeneration: true };

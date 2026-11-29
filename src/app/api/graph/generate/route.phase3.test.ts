@@ -59,7 +59,7 @@ describe("POST /api/graph/generate", () => {
   });
 
   it("fails closed when a controlled writer returns a malformed Graph, duplicate Edge pair, private field, or illegal weight object", async () => {
-    for (const edges of [[], [{ id: "55555555-5555-4555-8555-555555555555", graph_snapshot_id: graphId, agent_snapshot_id: "44444444-4444-4444-8444-444444444444", from_agent_id: "66666666-6666-4666-8666-666666666666", to_agent_id: "66666666-6666-4666-8666-666666666666", version: "phase3-graph-snapshot-v1", relationship_type: "invented", weights: { trust: 101 }, confidence: 101, evidence_refs: [], safety_level: "safe", trace_id: "private" }]]) {
+    for (const edges of [[{ id: "55555555-5555-4555-8555-555555555555", graph_snapshot_id: graphId, agent_snapshot_id: "44444444-4444-4444-8444-444444444444", from_agent_id: "66666666-6666-4666-8666-666666666666", to_agent_id: "66666666-6666-4666-8666-666666666666", version: "phase3-graph-snapshot-v1", relationship_type: "invented", weights: { trust: 101 }, confidence: 101, evidence_refs: [], safety_level: "safe", trace_id: "private" }]]) {
       rpc.mockResolvedValueOnce({ data: [{ idempotent: false, graph: { id: graphId, agent_snapshot_id: "44444444-4444-4444-8444-444444444444", version: "phase3-graph-snapshot-v1", graph_locked: false, locked_at: null, safety_level: "safe", error_code: null, trace_id: "private" }, edges }], error: null });
       const response = await POST(request({ selector: { seed_id: seedId }, idempotency_key: idempotencyKey }));
       expect(response.status).toBe(500);

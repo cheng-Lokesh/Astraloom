@@ -7,12 +7,13 @@ import ScenePage from "./page";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/new/scene" }));
 
-describe("Decision templates in the C-end workspace", () => {
-  it("offers three editable scenarios, a blank intake and independent long-term observation", () => {
+describe("Open situations in the C-end workspace", () => {
+  it("offers an empty intake and independent long-term observation", () => {
     const html = renderToStaticMarkup(createElement(LanguageProvider, null, createElement(ScenePage)));
-    for (const path of ["/app/new/intake?preset=career", "/app/new/intake?preset=collab", "/app/new/intake?preset=relationship", "/app/new/intake"]) {
+    for (const path of ["/app/new/intake?reality=continue", "/app/new/intake"]) {
       expect(html).toContain(`href="${path}"`);
     }
+    expect(html).not.toContain('preset=');
     expect(html).toContain('href="/app/new/life-climate"');
     expect(html).not.toContain('href="/app/reality-profile"');
   });

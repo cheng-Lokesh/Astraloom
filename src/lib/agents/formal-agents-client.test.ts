@@ -93,10 +93,10 @@ describe("FormalAgentsController", () => {
     const subject = controller(fetcher);
     await subject.recover();
 
-    expect(subject.canGenerate).toBe(false);
-    expect(await subject.generate(true)).toBe(false);
-    expect(fetcher).toHaveBeenCalledTimes(3);
-    expect(subject.state.notice).toBe("Confirm at least one saved person before generating Agents.");
+    expect(subject.canGenerate).toBe(true);
+    fetcher.mockResolvedValueOnce(json({ ok: true, error_code: null, trace_id: "opaque", source: "controlled_snapshot", idempotent: false, snapshot, agents: [core] }, 201));
+    expect(await subject.generate(false)).toBe(true);
+    expect(subject.state.agents).toEqual([core]);
   });
 
   it("uses a fresh UUID, the narrow generate body, and adopts the controlled immutable snapshot", async () => {

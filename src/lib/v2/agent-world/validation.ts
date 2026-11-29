@@ -372,6 +372,7 @@ const relationCoreSchema = z.object({
     "recruits",
     "employed_by",
     "offers",
+    "participates_with",
     "collaborates_with",
   ]),
   fromEntityId: entityId,

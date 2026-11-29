@@ -88,7 +88,7 @@ describe("M2.1 formal entry and legacy isolation", () => {
   it("offers the formal Track A intake and separate bounded Track B path from the new-scene route", async () => {
     const scene = await source("src/app/app/new/scene/page.tsx");
 
-    expect(scene).toContain("直接自由输入问题");
+    expect(scene).toContain("描述我的处境");
     expect(scene).toContain('href="/app/new/intake"');
     expect(scene).toContain("观察长期人生气候");
     expect(scene).toContain('href="/app/new/life-climate"');

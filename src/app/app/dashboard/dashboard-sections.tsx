@@ -18,34 +18,10 @@ import {
 } from "@/components/ui-foundation";
 import { useProductWorkspace } from "@/lib/product-workspace/store";
 import type { SandboxOverview } from "@/lib/sandbox-overview/overview.server";
-import { FormalIntakeClient, type PresetKey } from "../new/intake/formal-intake-client";
+import { FormalIntakeClient } from "../new/intake/formal-intake-client";
 
 import { DashboardCurrentModelSummary } from "./current-model-summary";
 import { DashboardSymbolicSummary } from "./symbolic-summary";
-
-const scenarios = [
-  {
-    numeral: "PLATE I",
-    tag: "职场选择",
-    preset: "career" as PresetKey,
-    title: "去新公司，还是留下？",
-    description: "手上已有新机会，想看清转职与留任分别需要哪些条件与时间窗口。",
-  },
-  {
-    numeral: "PLATE II",
-    tag: "合作博弈",
-    preset: "collab" as PresetKey,
-    title: "跨部门项目缺资源",
-    description: "对比争取人手、缩减范围与调整交付时间的连锁阻力与退路。",
-  },
-  {
-    numeral: "PLATE III",
-    tag: "关系抉择",
-    preset: "relationship" as PresetKey,
-    title: "开口前先想清楚",
-    description: "梳理各方顾虑，比较不同沟通时机与表达边界下的可能反应。",
-  },
-] as const;
 
 const dateFormat = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
@@ -69,7 +45,7 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
   const memberNames = new Map(overview.people.items.map((item) => [item.key, item.label]));
   const [question, setQuestion] = useState("");
   const [horizon, setHorizon] = useState<"30_days" | "90_days">("90_days");
-  const [launch, setLaunch] = useState<{ preset?: PresetKey; question?: string } | null>(null);
+  const [launch, setLaunch] = useState<{ question?: string } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [intakeBusy, setIntakeBusy] = useState(false);
 
@@ -123,7 +99,7 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
     },
   ];
 
-  function open(next: { preset?: PresetKey; question?: string }) {
+  function open(next: { question?: string }) {
     setLaunch(next);
     dialog.current?.showModal();
   }
@@ -377,60 +353,6 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
           <ul>{overview.world.changeNodes.map(node=><li key={node.label}>{node.label} · {node.evidenceSummary}</li>)}</ul></div>}
       </section>
 
-      {/* Curated scenario templates. */}
-      <section aria-labelledby="dashboard-templates" className="space-y-4">
-        <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--astral-gold-dim)]">
-            CURATED PLATES · 预设推演母题
-          </p>
-          <h2
-            id="dashboard-templates"
-            className="mt-1 text-xl font-normal tracking-[0.03em] text-[var(--astral-platinum)]"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            从一个场景开始
-          </h2>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          {scenarios.map((scenario) => (
-            <article
-              key={scenario.preset}
-              className="flex min-w-0 flex-col justify-between gap-4 border border-[var(--astral-hair)] bg-[var(--astral-glass-2)] p-5 transition hover:border-[var(--astral-gold-line)]"
-              style={{ clipPath: "var(--astral-chamfer-sm)" }}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-[var(--astral-gold-dim)]">
-                    {scenario.numeral}
-                  </span>
-                  <span className="text-[11px] tracking-[0.08em] text-[var(--astral-gold)]">
-                    {scenario.tag}
-                  </span>
-                </div>
-                <h3
-                  className="mt-3 text-lg font-normal leading-snug text-[var(--astral-platinum)]"
-                  style={{ fontFamily: "var(--font-display)" }}
-                >
-                  {scenario.title}
-                </h3>
-                <p className="mt-2 text-xs leading-6 text-[var(--astral-silver)]">
-                  {scenario.description}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="meridian"
-                className="self-start !px-0"
-                onClick={() => open({ preset: scenario.preset })}
-              >
-                使用示例资料 →
-              </Button>
-            </article>
-          ))}
-        </div>
-      </section>
-
       {/* Collapsed 14-dimension Reality Ledger */}
       <details
         data-dashboard-details
@@ -499,7 +421,6 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
         {launch ? (
           <FormalIntakeClient
             embedded
-            preset={launch.preset}
             initialQuestion={launch.question}
             initialTimeWindow={horizon}
             onBusyChange={setIntakeBusy}

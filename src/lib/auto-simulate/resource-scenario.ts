@@ -1,3 +1,4 @@
+import type { SceneResource } from "./scene-plan";
 import { z } from "zod";
 import type { DigitalLifeRules } from "@/lib/digital-life/model";
 import type { SafeDigitalLifeContext } from "@/lib/formal-sandbox/model-context";
@@ -12,7 +13,7 @@ export const scenarioSchema = z.object({
 export type ResourceScenario = z.infer<typeof scenarioSchema>;
 const label = "可支配工时";
 const evidence = "本人提供的时间预算";
-export async function saveScenarioInputs(fetcher:typeof fetch, seed:string, scenario?:ResourceScenario, condition?:string) {
+export async function saveScenarioInputs(fetcher:typeof fetch, seed:string, scenario?:ResourceScenario, condition?:string, resources:SceneResource[]=[]) {
   const url="/api/reality-profile?seed_id="+encodeURIComponent(seed);
   const response=await fetcher(url,{cache:"no-store"});
   if(!response.ok) return false;
@@ -27,6 +28,19 @@ export async function saveScenarioInputs(fetcher:typeof fetch, seed:string, scen
       profile.worldInputs.resources.push({key,label,resourceType:"time",minimum:0,maximum:scenario.available,available:scenario.available,
         unit:"小时",usePerTick:null,classification:"fact",evidenceSummary:evidence});
       changed = true;
+    }
+  }
+  for (const declared of resources) {
+    const matches = profile.worldInputs.resources.filter(r=>r.label===declared.label && r.unit===declared.unit);
+    if (matches.length) {
+      if (matches.length !== 1 || matches[0].available !== declared.available || matches[0].resourceType !== declared.resourceType) return false;
+    } else {
+      if (profile.worldInputs.resources.length >= 8) return false;
+      let index=1;
+      while (profile.worldInputs.resources.some(r=>r.key==="case-resource-"+index)) index++;
+      profile.worldInputs.resources.push({...declared,key:"case-resource-"+index,minimum:0,maximum:declared.available,usePerTick:null,
+        classification:"fact",evidenceSummary:"本人在本次推演中填写的可用数量"});
+      changed=true;
     }
   }
   if (condition && !profile.externalVariables.some(field => field.value === condition && field.classification !== "unknown")) {

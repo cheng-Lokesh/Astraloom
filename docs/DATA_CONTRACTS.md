@@ -2,6 +2,12 @@
 
 This file defines the minimum data ledger for the Astraloom MVP. Any schema change must update this file.
 
+### Scenario identity and participants
+
+New crossroad seeds use `open_situation`. Historical `career_decision` seeds keep their identity and original receipts. A confirmed participant with an unspecified relationship uses `participant`. Its legacy numeric slots are zero sentinels for unmodelled weights and are displayed as unknown. A solo run can freeze one core self and zero edges. User-labelled alternate selves represent choices for the same person. They are separate from the people count.
+
+Reviewed resources are stored in the seed's reality profile with their labels, units, quantities and sources. Every path starts with the same initial balances. A simulated expenditure belongs to that path and the chosen resource. Relationships and responses remain conditional.
+
 ## Core Evidence Chain
 
 All important generated output must be traceable through this chain:

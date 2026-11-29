@@ -1,5 +1,6 @@
 import { reviewedResourceRules, saveScenarioInputs, scenarioSchema, type ResourceScenario } from "./resource-scenario";
-import { participantBasis, accountBasisSchema, type AccountBasis } from "@/lib/reality-intake/account-basis";
+import { compileScenePlan, scenePlanError, suggestedPaths, type ScenePlan } from "./scene-plan";
+import { accountBasisSchema, type AccountBasis } from "@/lib/reality-intake/account-basis";
 import { z } from "zod";
 
 import { createFormalSandboxClient } from "@/lib/formal-sandbox/client";
@@ -17,8 +18,10 @@ export type AutoSimulateInput = {
   forbiddenActions?: string;
   peopleHint?: string;
   allowProvider?: boolean;
+  applyTiming?: boolean;
   resourceScenario?: ResourceScenario;
   externalCondition?: string;
+  scenePlan?: ScenePlan;
   privacyAccepted: boolean;
 };
 
@@ -34,13 +37,8 @@ const peopleSchema = z.object({
 const okSchema = z.object({ ok: z.literal(true) });
 const lockedGraphSchema = okSchema.extend({ graph: z.object({ id: z.string().uuid() }) });
 type Person = z.infer<typeof peopleSchema>["people"][number];
-function isManager(name: string) {
-  return /主管|上级|经理|老板|manager|supervisor/i.test(name);
-}
-
 export function namedParticipant(name: string): Person {
-  const relationship = isManager(name) ? "主管" : "本人提供的参与者";
-  return { id: "draft:" + name, display_name: name, relationship_to_user: relationship, status: "candidate" };
+  return { id: "draft:" + name, display_name: name, relationship_to_user: "本人列出的参与者", status: "candidate" };
 }
 type Prepared = { seedId: string; basis?: AccountBasis; people: Person[] };
 type Failure = { ok: false; code: "unauthenticated" | "safety_blocked" | "validation" | "timing_unavailable" | "failed"; message: string };
@@ -108,68 +106,9 @@ export function buildAutoDigitalLifeRules(
   basis?: AccountBasis,
 ): DigitalLifeRules | null {
   if(input.resourceScenario) return reviewedResourceRules(context, input.resourceScenario, basis);
-  const core = context.agents.find(agent => agent.role === "user_core");
-  if (!core) return null;
-  const options = simulationOptions(input);
-  const connected = new Set(context.relationships.flatMap(relation =>
-    relation.fromPersonKey === core.key ? [relation.toPersonKey]
-      : relation.toPersonKey === core.key ? [relation.fromPersonKey] : []));
-  const contactLimit = input.timeWindow === "30_days" ? 2 : 5;
-  const contacts = context.agents.filter(agent => connected.has(agent.key) && (agent.role === "npc" || agent.role === "group")).slice(0, contactLimit);
-  const actions: DigitalLifeRules["actions"] = [];
-  const strategies: DigitalLifeRules["strategies"] = [];
+  const plan = input.scenePlan ?? { paths: suggestedPaths(simulationOptions(input),input.situationSummary) };
+  return compileScenePlan(context, plan, input.timeWindow === "30_days" ? 30 : 90);
 
-  for (const [index, contact] of contacts.entries()) {
-    const fact = participantBasis(basis,contact.label);
-    const source = fact && sanitizeRuleText(fact.questionContext,"",75);
-    actions.push({
-    key: `rule-${index + 1}`,
-    pathKey: "main",
-    actorKey: core.key,
-    when: index === 0 ? { kind: "at_tick", tickIndex: 0 } : { kind: "after_rule", ruleKey: `rule-${index}` },
-    operation: { actionType: "request_information", targetPersonKey: contact.key,
-      question: source ? `核实：${source}` : sanitizeRuleText(input.question, "确认本次决策的关键信息", 100) },
-    classification: "assumption",
-    confirmedForSimulation: true,
-    evidenceSummary: source && fact ? `${fact.references} · 待核实：${source}` : "根据本人复核过的处境与参与者建立",
-    });
-  }
-
-  const defaultAction = options[0] ?? "核对已知条件，再决定下一步";
-  function addCommitment(actorKey: string, pathKey: string, label: string) {
-    const number = actions.length + 1;
-    actions.push({
-      key: `rule-${number}`,
-      pathKey,
-      actorKey,
-      when: pathKey === "main" && contacts.length > 0
-        ? { kind: "after_rule", ruleKey: `rule-${contacts.length}` }
-        : { kind: "at_tick", tickIndex: 0 },
-      operation: { actionType: "update_commitment", commitmentKey: `commitment-${number}`, label, status: "active" },
-      classification: "assumption",
-      confirmedForSimulation: true,
-      evidenceSummary: "根据本人复核的拟议做法建立",
-    });
-  }
-  addCommitment(core.key, "main", defaultAction);
-
-  const variants = context.agents.filter(agent => agent.role === "user_variant");
-  options.slice(1).forEach((option, index) => {
-    const variant = variants[index];
-    if (!variant) return;
-    strategies.push({ participantKey: variant.key, label: option, confirmedForSimulation: true,
-      evidenceSummary: "本人填写并复核的备选做法" });
-    addCommitment(variant.key, variant.key, option);
-  });
-
-  return {
-    version: "digital-life-rules-v1",
-    graphSnapshotId: context.graphSnapshotId,
-    agentSnapshotId: context.agentSnapshotId,
-    profileRevision: context.profileRevision,
-    strategies,
-    actions,
-  };
 }
 
 export async function prepareAutoSimulation(
@@ -184,7 +123,6 @@ export async function prepareAutoSimulation(
   if (!input.privacyAccepted) return rejected("请先确认你愿意保存本次处境用于推演。", "validation");
 
   const hints = (input.peopleHint ?? "")
-    .replace(/(主管[甲乙]?)[和与](?=[^、，,；;\n]{0,20}主管)/g, "$1、")
     .split(/[、，,；;\n]+/).map(name => name.trim()).filter(Boolean);
   if (hints.length > 25) return rejected("每次最多填写 25 位参与者。", "validation");
   if (hints.some(name => name.length > 120)) return rejected("每位人物的称呼最多 120 字，请用顿号分隔不同的人。", "validation");
@@ -248,12 +186,16 @@ export async function launchAutoSimulation(
 ): Promise<ResponsePayload<{ runId: string; status: string }>> {
   const checked = new Set(selected);
   const people = prepared.people.filter(person => person.status === "confirmed" || checked.has(person.id));
-  if (!people.length) return rejected("请先确认至少一位参与这次决策的人。", "validation");
+  const plan = input.scenePlan ?? {paths:suggestedPaths(simulationOptions(input),input.situationSummary)};
+  if (!input.resourceScenario) {
+    const issue = scenePlanError(plan, people.map(person=>person.display_name), input.timeWindow==="30_days"?3:6);
+    if (issue) return rejected(issue,"validation");
+  }
   const selector = { seed_id: prepared.seedId };
   try {
     const operations = people.filter(person => person.status !== "confirmed").map(person =>
       person.id.startsWith("draft:")
-        ? { type: "supplement", display_name: person.display_name, relationship_to_user: person.relationship_to_user, role_type: isManager(person.display_name) ? "authority" : "participant" }
+        ? { type: "supplement", display_name: person.display_name, relationship_to_user: person.relationship_to_user, role_type: "participant" }
         : { type: "confirm", person_id: person.id });
     if (operations.length > 25) return rejected("每次最多确认 25 位参与者。", "validation");
     if (operations.length) {
@@ -276,12 +218,13 @@ export async function launchAutoSimulation(
       const scenario=scenarioSchema.safeParse(input.resourceScenario);
       if(!scenario.success || scenario.data.paths.some(path=>!people.some(p=>p.display_name===path.person))) return rejected("请核对参与者、可用工时和各条路径的投入。","validation");
     }
-    if ((input.resourceScenario || condition) && !await saveScenarioInputs(fetcher, prepared.seedId, input.resourceScenario, condition)) {
-      return rejected("暂时无法保存工时或外部条件，请核对现实档案后重试。");
+    if ((input.resourceScenario || condition || plan.resources?.length) && !await saveScenarioInputs(fetcher, prepared.seedId, input.resourceScenario, condition, plan.resources)) {
+      return rejected("暂时无法保存资源或外部条件，请核对现实档案后重试。");
     }
     onProgress?.("正在为已确认的人物建立关系模型…");
     const agents = await readResponse(await post(fetcher, "/api/agents/generate", {
-      selector, idempotency_key: keys.agents, include_parallel_selves: (input.resourceScenario?.paths.length ?? simulationOptions(input).length) > 1,
+      ...(input.resourceScenario ? {} : {path_labels:plan.paths.slice(1).map(path=>path.label)}),
+      selector, idempotency_key: keys.agents, include_parallel_selves: (input.resourceScenario?.paths.length ?? plan.paths.length) > 1,
     }), okSchema, "暂时无法准备人物模型，可以重试。");
     if (!agents.ok) return agents;
 
@@ -301,16 +244,19 @@ export async function launchAutoSimulation(
     if (!model.ok) return model;
 
     const digitalLifeRules = buildAutoDigitalLifeRules(model.data.context, input, prepared.basis);
-    if (!digitalLifeRules) return rejected("这次推演缺少本人视角，请回到总控台查看当前记录。");
+    if (!digitalLifeRules) return rejected("本次步骤与已确认的人物或资源不一致，请核对后重试。");
     const sandbox=createFormalSandboxClient(fetcher);
     let defaultPlanning;
-    if (input.resourceScenario?.applyTiming) {
+    const timingResource = input.resourceScenario?.applyTiming
+      ? {label:"可支配工时",unit:"小时",available:input.resourceScenario.available}
+      : input.applyTiming && plan.resources?.length===1 ? plan.resources[0] : undefined;
+    if (timingResource) {
       const planning=await sandbox.planningContext(model.data.context.graphSnapshotId);
       if(!planning.ok || planning.data.context.symbolicFusion.status!=="eligible") return rejected("请先保存并授权本次使用的命理资料，或关闭时间调权。","timing_unavailable");
-      const resource=planning.data.context.resources.find(r=>r.label==="可支配工时" && r.unit==="小时");
-      if(!resource) return rejected("缺少已核对的可支配工时。");
+      const resource=planning.data.context.resources.find(r=>r.label===timingResource.label && r.unit===timingResource.unit && r.available===timingResource.available);
+      if(!resource) return rejected("找不到这次确认的资源和可用数量。");
       defaultPlanning={version:"formal-default-planner-v1" as const,consentContext:planning.data.context.consentContext,
-        resources:[{resourceKey:resource.resourceKey,totalBudgetLimit:input.resourceScenario.available,confirmedForSimulation:true as const}],
+        resources:[{resourceKey:resource.resourceKey,totalBudgetLimit:timingResource.available,confirmedForSimulation:true as const}],
         fusion:{enabled:true as const,confirmedForSimulation:true as const}};
     }
     const result = await sandbox.start({

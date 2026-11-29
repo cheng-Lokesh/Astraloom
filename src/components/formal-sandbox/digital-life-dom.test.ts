@@ -110,7 +110,7 @@ it.skipIf(!existsSync(playwrightPath) || !existsSync(browserExecutable))("uses r
     await expirationPage.evaluate(() => { window.startErrorCode = "reservation_required"; });
     await expirationPage.getByRole("button", { name: "开始 30 天运行", exact: true }).click();
     expect(await expirationPage.evaluate(() => window.requests.length)).toBe(1);
-    await expirationPage.getByRole("alert").waitFor();
+    await expirationPage.getByRole("alert").filter({ hasText: "无法开始运行" }).waitFor();
     expect(await expirationPage.getByRole("button", { name: "保留规则，重新发起", exact: true }).count()).toBe(0);
     expect(await expirationPage.evaluate(() => window.requests.length)).toBe(1);
 

@@ -10,38 +10,14 @@ const steps = [
   ],
   [
     "02 · CAUSAL LOOM",
-    "AI 自动建模推演",
-    "无需手动配置复杂参数，后台自动梳理人物关系、构建模拟分身，并在受控沙盘中展开多路径推演。",
+    "确认这次怎样推演",
+    "系统整理你提供的材料，由你确认参与者、想尝试的做法和条件，再推演可能的变化。",
   ],
   [
     "03 · EPHEMERIS INSIGHT",
     "看清转折与下一步",
     "直接拿到带证据溯源的条件结论、关键时间线和值得留意的现实信号，帮你在行动前心中有数。",
   ],
-] as const;
-
-const scenarios = [
-  {
-    numeral: "PLATE I",
-    tag: "职场选择",
-    title: "跳槽 Offer vs 留任等晋升",
-    desc: "比较不同谈判节奏下，上级、HR 与团队在未来 30–90 天的可能反应与结构分岔。",
-    href: "/app/new/intake?preset=career",
-  },
-  {
-    numeral: "PLATE II",
-    tag: "合作博弈",
-    title: "关键项目推进与资源争取",
-    desc: "预演不同沟通策略带来的推进阻力、关键节点与备选退路。",
-    href: "/app/new/intake?preset=collab",
-  },
-  {
-    numeral: "PLATE III",
-    tag: "关系抉择",
-    title: "重要沟通前的时机与边界",
-    desc: "在真正开口前，先在沙盘里看清不同表达方式可能引发的连锁变化。",
-    href: "/app/new/intake?preset=relationship",
-  },
 ] as const;
 
 export default function HomePage() {
@@ -73,7 +49,6 @@ export default function HomePage() {
             </Link>
             <nav className="formal-navigation" aria-label="主导航">
               <a href="#how-it-works">怎么用</a>
-              <a href="#scenarios">适用场景</a>
               <Link href="/app/simulation/running?demo=1">星图示例</Link>
               <Link href="/app/dashboard">我的沙盘</Link>
             </nav>
@@ -94,7 +69,7 @@ export default function HomePage() {
               把眼前的关键决定，先放进沙盘预演一遍
             </h1>
             <p className="formal-hero-subtitle">
-              面对跳槽、谈判、合作或重要关系抉择，只需用自然语言描述现状。Astraloom 严格区隔现实事实与条件模拟，为你展开未来 30–90 天的可能走向与关键转折。
+              写下已经发生的事和你想尝试的做法。你可以独自推演，也可以带入相关的人，看看接下来 30 或 90 天，哪些条件会改变局面。
             </p>
             <div className="formal-hero-actions">
               <ButtonLink
@@ -149,30 +124,6 @@ export default function HomePage() {
 
         <CelestialDivider className="mt-16" />
 
-        <div id="scenarios" className="formal-scenario-section">
-          <div className="formal-continuation-heading">
-            <span>CURATED PLATES · 高频使用场景</span>
-            <h2>不知道怎么写？选一个母题直接开始</h2>
-          </div>
-          <div className="formal-scenario-grid">
-            {scenarios.map((item) => (
-              <Link key={item.title} href={item.href} className="formal-scenario-card">
-                <div>
-                  <div className="formal-scenario-meta">
-                    <span className="formal-scenario-numeral">{item.numeral}</span>
-                    <span className="formal-scenario-tag">{item.tag}</span>
-                  </div>
-                  <h3 className="formal-scenario-title">{item.title}</h3>
-                  <p className="formal-scenario-desc">{item.desc}</p>
-                </div>
-                <span className="formal-scenario-cta">
-                  <span>用这个场景开始推演</span>
-                  <span aria-hidden="true">→</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
       </section>
     </main>
   );

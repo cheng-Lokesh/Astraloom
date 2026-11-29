@@ -345,11 +345,19 @@ export function validateRealityIntakeJson({
 
   if (errors.length) return { ok: false, errors, warnings };
 
+  const actionSources = [seedContext.situationSummary, seedContext.decisionOptions ?? seedContext.decisionOptionsText];
+  const candidates = Array.isArray(record.proposedActions) ? record.proposedActions : [];
+  const proposedActions = [...new Set(candidates
+    .filter((value): value is string => typeof value === "string")
+    .map(value => value.trim())
+    .filter(value => value.length > 0 && value.length <= 100 && actionSources.some(source => source?.includes(value))))].slice(0, 3);
+
   return {
     ok: true,
     warnings,
     data: {
       primaryDomain,
+      proposedActions,
       groundedRealityNodes,
       groundedRealityPressures,
       externalInfoNeeded,

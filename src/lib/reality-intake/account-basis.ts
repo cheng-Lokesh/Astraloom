@@ -12,7 +12,7 @@ const itemSchema = z.object({
 }).strict();
 export const accountBasisSchema = z.object({
   version:z.literal(1), mode:z.enum(["manual","ai","external"]), aiUsed:z.boolean(),
-  externalRequested:z.boolean(), externalUsed:z.boolean(), items:z.array(itemSchema).max(40),
+  externalRequested:z.boolean(), externalUsed:z.boolean(), proposedActions:z.array(z.string().min(1).max(100)).max(3).optional(), items:z.array(itemSchema).max(40),
 }).strict();
 export type AccountBasis = z.infer<typeof accountBasisSchema>;
 
@@ -39,14 +39,15 @@ export function buildAccountBasis(raw:string, intake:RealityIntakeDraft | undefi
     }
     for (const issue of intake.llmExtraction.missingInfo.slice(0,5)) add("unknown",issue.missingField,issue.whyItMatters);
   }
-  const aiUsed = items.length > reportedCount;
+  const proposedActions = externalRequested && intake?.llmStatus?.succeeded ? intake.llmExtraction?.proposedActions ?? [] : [];
+  const aiUsed = items.length > reportedCount || proposedActions.length > 0;
   const beforeExternal = items.length;
   for (const source of (intake?.externalSources ?? []).slice(0,8)) {
     if (!externalRequested || !source.url || !/^https?:\/\//.test(source.url) || source.url.length>2000 || !URL.canParse(source.url)) continue;
     add("external",source.summary,source.title,source.url,source.limitations.join("；") || "用于了解公开环境，仍需核实对本人处境的适用性");
   }
   const externalUsed = items.length > beforeExternal;
-  return accountBasisSchema.parse({version:1,mode:externalUsed?"external":aiUsed?"ai":"manual",aiUsed,externalRequested,externalUsed,items});
+  return accountBasisSchema.parse({version:1,mode:externalUsed?"external":aiUsed?"ai":"manual",aiUsed,externalRequested,externalUsed,items,...(proposedActions.length ? {proposedActions} : {})});
 }
 
 // Each rule can cite only material mentioning this confirmed participant. Public

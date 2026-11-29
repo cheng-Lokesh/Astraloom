@@ -19,7 +19,7 @@ export const initialWorldSourceSchema = z.object({
   horizonDays: z.union([z.literal(30), z.literal(90)]),
   startedAt: z.string().datetime({ offset: true }), acceptedAt: z.string().datetime({ offset: true }).optional(),
   seedSummary: z.string().trim().min(1).max(4_000),
-  agents: z.array(digitalLifeAgentInputSchema).min(1).max(50), edges: z.array(digitalLifeEdgeInputSchema).min(1).max(200),
+  agents: z.array(digitalLifeAgentInputSchema).min(1).max(50), edges: z.array(digitalLifeEdgeInputSchema).max(200),
   safetyLevel: z.enum(["safe", "caution", "blocked", "downgraded"]),
   outcomeCalibration: frozenOutcomeCalibrationSchema.optional(),
 }).passthrough();
@@ -283,7 +283,7 @@ export function buildFormalSandboxInitialWorld(
     })),
     relations: activeEdges.map((item) => ({
       id: worldIds("world_relation", item.id),
-      relationType: "collaborates_with" as const,
+      relationType: item.relationshipType === "participant" ? "participates_with" as const : "collaborates_with" as const,
       fromEntityId: entityIds.get(item.fromAgentId)!,
       toEntityId: entityIds.get(item.toAgentId)!,
       signal: "neutral" as const,

@@ -3,6 +3,10 @@
 This acceptance pack verifies the current product loop without adding product
 features or opening external providers.
 
+## Signed-in open-situation acceptance
+
+`src/lib/auto-simulate/open-situations.integration.test.ts` runs against the disposable local account stack with `ASTRALOOM_LOCAL_ACCOUNT_TEST=1`. Cases cover a solo archive, a manuscript exhibition and a mobile form using two choices for the same person. The exhibition verifies literal participants, independent resource balances and the exact step affected when the gallery opening condition changes. Set `ASTRALOOM_BROWSER_ACCOUNT_TEST=1` to include the mobile case. The separate two-account suite verifies follow-up, sign-in recovery and isolation.
+
 ## Scope
 
 Golden Case validation covers:

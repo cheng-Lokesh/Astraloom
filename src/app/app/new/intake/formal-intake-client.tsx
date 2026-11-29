@@ -7,58 +7,20 @@ import { useRouter } from "next/navigation";
 import { AstralDeductionButton, AstralHorizon, AstralMasterCard, AstralOpticalInput } from "@/components/astraloom/launch-controls";
 import { ImportEvidence } from "@/components/decision-workspace/import-evidence";
 import { Button, ButtonLink, EpistemicSigil, TextInput } from "@/components/ui-foundation";
-import type {ResourceScenario} from "@/lib/auto-simulate/resource-scenario";
+import { ScenePlanFields } from "./scene-plan-fields";
+import { scenePlanError, suggestedPaths, type ScenePlan } from "@/lib/auto-simulate/scene-plan";
 import { createSimulationRequestKeys, launchAutoSimulation, namedParticipant, prepareAutoSimulation, simulationOptions, type AutoSimulateInput } from "@/lib/auto-simulate/orchestrator";
-
-export type PresetKey = "career" | "collab" | "relationship";
-
-const PRESETS: Record<
-  PresetKey,
-  {
-    label: string;
-    question: string;
-    situationSummary: string;
-    decisionOptions: string;
-    worries: string;
-  }
-> = {
-  career: {
-    label: "职场跳槽 vs 留任晋升",
-    question: "我应该接受外部涨薪 25% 的新 Offer，还是留下来等年底承诺的晋升？",
-    situationSummary:
-      "目前我拿到一家新公司的 Offer，薪资比现在高 25%，对方希望下周三前答复。现任直属主管口头表示支持我年底晋升，但还没给出书面时间表；团队里一位资深同事透露今年晋升名额可能缩减。家人比较看重工作与生活平衡，担心新公司初期加班太多。",
-    decisionOptions: "方案 A：直接接受新 Offer；方案 B：拿 Offer 和主管谈明确的书面晋升承诺；方案 C：向双方争取多一周考虑时间",
-    worries: "担心留下来晋升落空，也担心跳槽后新环境压力过大、试用期不稳定。",
-  },
-  collab: {
-    label: "关键项目合作与资源谈判",
-    question: "怎么向老板和合作方争取更多预算，同时避免项目延期或关系僵化？",
-    situationSummary:
-      "我负责的跨部门项目还有 6 周上线，但研发资源被临时抽调了一半。合作部门负责人希望按原定范围交付，老板关注的是按期上线。如果硬扛范围，团队质量会出问题；如果直接砍需求，合作方可能会有意见。",
-    decisionOptions: "方案 A：提出分两期上线，先保核心功能；方案 B：正式申请补充人手或延期 3 周",
-    worries: "担心合作方觉得我们在推责，或者老板认为我统筹能力不足。",
-  },
-  relationship: {
-    label: "重要关系 / 关键沟通",
-    question: "这次关于未来计划的分歧，我应该直接摊牌表达底线，还是先缓一缓分步沟通？",
-    situationSummary:
-      "最近和伴侣在明年是否换城市发展上意见不一致。对方希望留在当前城市离家人更近，而我这边有一个难得的跨城发展机会，需要在一个月内决定。之前提过一次，气氛有点僵，两人都没把真实顾虑说完。",
-    decisionOptions: "方案 A：约一次安静长谈，把各自底线和可行折中方案摆出来；方案 B：先提出异地试行半年的过渡方案",
-    worries: "担心沟通太急引发争吵，也担心拖着不谈错失机会窗口。",
-  },
-};
 
 type Fields = Omit<AutoSimulateInput, "privacyAccepted">;
 type Prepared = Extract<Awaited<ReturnType<typeof prepareAutoSimulation>>, { ok: true }>["data"];
 
-function initialFields(preset: PresetKey | undefined, initialQuestion: string, timeWindow: Fields["timeWindow"]): Fields {
-  const template = preset ? PRESETS[preset] : undefined;
+function initialFields(initialQuestion: string, timeWindow: Fields["timeWindow"]): Fields {
   return {
-    question: initialQuestion || template?.question || "",
-    situationSummary: template?.situationSummary ?? "",
+    question: initialQuestion,
+    situationSummary: "",
     timeWindow,
-    decisionOptions: template?.decisionOptions ?? "",
-    worries: template?.worries ?? "",
+    decisionOptions: "",
+    worries: "",
     peopleHint: "",
     forbiddenActions: "",
   };
@@ -84,22 +46,19 @@ function finishLaunchMotion(startedAt: number, signal: AbortSignal) {
 }
 
 export function FormalIntakeClient({
-  embedded = false, preset, initialQuestion = "", initialTimeWindow = "90_days", onBusyChange, evidenceRun,
+  embedded = false, initialQuestion = "", initialTimeWindow = "90_days", onBusyChange, evidenceRun,
 }: {
   embedded?: boolean;
-  preset?: PresetKey;
   initialQuestion?: string;
   initialTimeWindow?: Fields["timeWindow"];
   onBusyChange?: (busy: boolean) => void;
   evidenceRun?: string;
 }) {
   const router = useRouter();
-  const [fields, setFields] = useState(() => initialFields(preset, initialQuestion, initialTimeWindow));
-  const [compareTime,setCompareTime] = useState(false);
-  const [availableHours,setAvailableHours] = useState("");
+  const [fields, setFields] = useState(() => initialFields(initialQuestion, initialTimeWindow));
+  const [plan,setPlan] = useState<ScenePlan>({paths:[]});
   const [timingUnavailable,setTimingUnavailable] = useState(false);
   const [applyTiming,setApplyTiming] = useState(false);
-  const [responses,setResponses] = useState<Record<string,{signal:"positive"|"neutral"|"negative";hours:string}>>({});
   const [allowProvider, setAllowProvider] = useState(false);
   const [consent, setConsent] = useState(false);
   const [prepared, setPrepared] = useState<Prepared>();
@@ -116,6 +75,8 @@ export function FormalIntakeClient({
   const Container = embedded ? "section" : "main";
   const options = simulationOptions({ ...fields, privacyAccepted: consent });
 
+  const canApplyTiming = Boolean(plan.resources?.length === 1 && plan.paths.every(path =>
+    path.steps.length < (fields.timeWindow === "30_days" ? 3 : 6) && path.steps.every(step => step.kind !== "spend" && !step.whileCondition)));
   useEffect(() => {
     if (prepared) reviewHeading.current?.focus();
   }, [prepared]);
@@ -149,6 +110,7 @@ export function FormalIntakeClient({
         const response = await prepareAutoSimulation(input, keys, setStatus, request);
         if (controller.signal.aborted) return;
         if (response.ok) {
+          setPlan({paths:suggestedPaths(options.length ? options : response.data.basis?.proposedActions ?? [],fields.situationSummary)});
           setPrepared(response.data);
           setSelected(response.data.people.filter(person => person.status === "confirmed").map(person => person.id));
         } else {
@@ -157,22 +119,13 @@ export function FormalIntakeClient({
         }
         return;
       }
-      let resourceScenario:ResourceScenario | undefined;
-      if(compareTime) {
-        const included=prepared.people.filter(p=>selected.includes(p.id) && responses[p.id]);
-        const available=Number(availableHours);
-        if(!Number.isFinite(available) || available<=0 || available>1000000 || included.length<1 || included.length>3
-          || included.some(p=>!applyTiming && !(Number(responses[p.id].hours)>0 && Number(responses[p.id].hours)<=available))) {
-          setError("请确认可用工时，并为一至三位已选人物填写要比较的回应假设和投入。");
-          return;
-        }
-        resourceScenario={available,applyTiming,paths:included.map(p=>({person:p.display_name,
-          signal:responses[p.id].signal,hours:applyTiming?available:Number(responses[p.id].hours)}))};
-      }
+      const issue=scenePlanError(plan,prepared.people.filter(p=>selected.includes(p.id)).map(p=>p.display_name),fields.timeWindow==="30_days"?3:6);
+      if (issue) { setError(issue); return; }
+      if (plan.paths.some(path=>path.steps.some(s=>s.whileCondition && s.whileCondition!==fields.externalCondition?.trim()))) {setError("外部条件已修改，请重新确认受它影响的步骤。");return;}
       setTimingUnavailable(false);
       setFrozenSelection(true);
       setStatus("正在保存你确认的人物…");
-      const response = await launchAutoSimulation({...input,resourceScenario}, prepared, selected, keys, setStatus, request);
+      const response = await launchAutoSimulation({...input,scenePlan:plan,applyTiming:canApplyTiming && applyTiming}, prepared, selected, keys, setStatus, request);
       if (controller.signal.aborted) return;
       if (response.ok) {
         await finishLaunchMotion(startedAt, controller.signal);
@@ -205,7 +158,7 @@ export function FormalIntakeClient({
   return <Container id={embedded ? undefined : "main-content"} className={`mx-auto w-full max-w-3xl ${embedded ? "" : "py-4 sm:py-6"}`}>
     <AstralMasterCard deducing={deducing}>
       {prepared ? <header>
-        <h2 tabIndex={-1} ref={reviewHeading} className="astral-ink-moonlight text-2xl [font-family:var(--font-display)]">确认这次推演涉及的人</h2>
+        <h2 tabIndex={-1} ref={reviewHeading} className="astral-ink-moonlight text-2xl [font-family:var(--font-display)]">确认人物和要尝试的做法</h2>
         <p className="mt-2 text-sm text-[var(--astral-silver)]">勾选与你的决策有关的人。系统会把拟议行动当作假设进行推演。</p>
       </header> : <header>
         <h1 className="astral-ink-moonlight text-2xl [font-family:var(--font-display)] sm:text-3xl">你想推演哪个决定？</h1>
@@ -226,34 +179,20 @@ export function FormalIntakeClient({
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{person.display_name}{person.relationship_to_user ? <span className="block text-sm text-[var(--astral-ash)]">{person.relationship_to_user}</span> : null}</span>
               <EpistemicSigil state="hypothesis">{person.status === "confirmed" ? "已确认采用" : "待你确认"}</EpistemicSigil>
             </label>)}
-          </fieldset> : <p className="text-sm text-[var(--astral-silver)]">暂时没有识别到参与者，请在下方补充。</p>}
+          </fieldset> : <p className="text-sm text-[var(--astral-silver)]">目前只有本人。可以继续单人推演，也可以补充参与者。</p>}
           <label className="block">想在推演后比较的外部条件（选填）
             <input className={textarea} maxLength={240} disabled={busy || frozenSelection} value={fields.externalCondition ?? ""}
-              placeholder="例如：项目排期暂定在下月" onChange={e => setFields(current => ({...current, externalCondition:e.target.value}))} />
+              placeholder="例如：项目排期暂定在下月" onChange={e => {setFields(current => ({...current, externalCondition:e.target.value})); setPlan(p=>({...p,paths:p.paths.map(path=>({...path,steps:path.steps.map(s=>({...s,whileCondition:undefined}))}))}));}} />
           </label>
-          <fieldset disabled={busy || (frozenSelection && !timingUnavailable)} className="space-y-2">
-            <label><input type="checkbox" disabled={frozenSelection} checked={compareTime} onChange={e=>setCompareTime(e.target.checked)} /> 比较这些人物对同一份工时的要求</label>
-            {compareTime && <div className="space-y-3">
-              <label className="block">本阶段实际可支配的小时数<input type="number" min="0.01" step="any" className={textarea} max={1000000} disabled={frozenSelection} value={availableHours} onChange={e=>setAvailableHours(e.target.value)} /></label>
-              <label className="block"><input type="checkbox" checked={applyTiming} onChange={e=>setApplyTiming(e.target.checked)} /> 本轮授权使用已保存的命理时间视角，在工时预算内模拟节奏</label>
-              <a className="underline" href="/app/symbolic-lens" target="_blank" rel="noopener noreferrer">在新标签页查看命理资料与授权</a>
-              {prepared.people.filter(p=>selected.includes(p.id)).map(p=><div key={p.id}>
-                <label>{p.display_name}的可见回应假设
-                  <select disabled={frozenSelection} value={responses[p.id]?.signal ?? ""} onChange={e=>{
-                    const signal=e.target.value as "positive"|"neutral"|"negative"|"";
-                    setResponses(old=>{const next={...old};if(signal)next[p.id]={signal,hours:old[p.id]?.hours??""};else delete next[p.id];return next;});
-                  }}>
-                    <option value="">暂不假设</option><option value="positive">表示支持</option><option value="neutral">未表态</option><option value="negative">表示反对</option>
-                  </select>
-                </label>
-                {responses[p.id] && !applyTiming && <label className="block">核实后拟投入的小时数<input type="number" step="any" min="0.01" max={availableHours} className={textarea} value={responses[p.id].hours}
-                  onChange={e=>{const hours=e.target.value;setResponses(old=>({...old,[p.id]:{...old[p.id],hours}}));}} /></label>}
-              </div>)}
-            </div>}
-          </fieldset>
+          <ScenePlanFields plan={plan} change={setPlan} condition={fields.externalCondition?.trim()} people={prepared.people.filter(p=>selected.includes(p.id)).map(p=>p.display_name)}
+            maxSteps={fields.timeWindow==="30_days"?3:6} disabled={busy||frozenSelection}/>
+          {canApplyTiming && <fieldset disabled={busy || (frozenSelection && !timingUnavailable)} className="space-y-2">
+            <label className="block"><input type="checkbox" checked={applyTiming} onChange={e=>setApplyTiming(e.target.checked)} /> 在没有指定行动的时段，用我的命理资料模拟「{plan.resources?.[0].label}」的分配节奏</label>
+            <a className="underline" href="/app/symbolic-lens" target="_blank" rel="noopener noreferrer">查看命理资料与授权</a>
+          </fieldset>}
           <fieldset disabled={busy || frozenSelection} className="space-y-2">
             <label className="block text-sm">补充人物称呼
-              <TextInput value={manualName} maxLength={120} placeholder="例如，项目主管李老师" onChange={event => setManualName(event.target.value)} />
+              <TextInput value={manualName} maxLength={120} placeholder="填写此人在这件事里的称呼" onChange={event => setManualName(event.target.value)} />
             </label>
             <Button disabled={!manualName.trim()} onClick={() => {
               const person = namedParticipant(manualName.trim());
@@ -286,7 +225,7 @@ export function FormalIntakeClient({
               <textarea className={textarea} rows={4} minLength={20} maxLength={3000} value={fields.situationSummary} onChange={event => update("situationSummary", event.target.value)} required placeholder="写下时间、已确认的信息和关键限制。请用称呼代替真名。" />
             </label>
             <label className="block text-sm">涉及的人（选填）
-              <TextInput className="mt-1 block w-full" maxLength={350} value={fields.peopleHint} onChange={event => update("peopleHint", event.target.value)} placeholder="多个称呼用顿号分隔，例如直属主管王老师、项目主管李老师" />
+              <TextInput className="mt-1 block w-full" maxLength={350} value={fields.peopleHint} onChange={event => update("peopleHint", event.target.value)} placeholder="多个称呼用顿号分隔，只有自己时可留空" />
             </label>
             <AstralHorizon value={fields.timeWindow} onChange={value => update("timeWindow", value)} />
             <details className="border-y border-[var(--astral-hair)]">
@@ -311,7 +250,7 @@ export function FormalIntakeClient({
         {status ? <p role="status" className="text-sm text-[var(--astral-silver)]">{status}</p> : null}
         <div className="flex flex-wrap items-center gap-2">
           <AstralDeductionButton type="submit" deducing={deducing} aria-busy={busy || undefined}
-            disabled={busy || (prepared ? !selected.length || selected.length > 25 || Boolean(manualName.trim()) : !consent)}>
+            disabled={busy || (prepared ? selected.length > 25 || Boolean(manualName.trim()) : !consent)}>
             {submitLabel}
           </AstralDeductionButton>
           {prepared && !frozenSelection ? <Button variant="horizon" disabled={busy} onClick={() => {

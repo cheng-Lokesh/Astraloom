@@ -1,6 +1,6 @@
 import type { RealityIntakeTaskInput } from "@/lib/llm/llm-task-types";
 
-export const extractRealityIntakePromptVersion = "extract-reality-intake-v1";
+export const extractRealityIntakePromptVersion = "extract-reality-intake-v2";
 
 export function buildExtractRealityIntakeMessages(input: RealityIntakeTaskInput) {
   const seed = input.seedContext;
@@ -53,6 +53,7 @@ export function buildExtractRealityIntakeMessages(input: RealityIntakeTaskInput)
           requiredOutputShape: {
             primaryDomain:
               "career | relationship | collaboration | family | migration | study | finance | self_direction | other",
+            proposedActions: ["Up to three distinct actions the user explicitly says they intend or are considering. Copy each action verbatim from their situation or decision options. Use [] if absent."],
             groundedRealityNodes: [
               {
                 label: "string",

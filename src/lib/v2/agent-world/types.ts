@@ -131,6 +131,7 @@ export type WorldRelationV2 = {
     | "recruits"
     | "employed_by"
     | "offers"
+    | "participates_with"
     | "collaborates_with";
   fromEntityId: WorldEntityIdV2;
   toEntityId: WorldEntityIdV2;

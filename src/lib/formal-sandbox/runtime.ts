@@ -65,7 +65,7 @@ const inputSchema = z.object({
   graphLockedAt: z.string().datetime({ offset: true }).optional(),
   seedSummary: z.string().trim().min(1).max(4_000),
   agents: z.array(agent).min(1).max(50),
-  edges: z.array(edge).min(1).max(200),
+  edges: z.array(edge).max(200),
   safetyLevel: z.enum(["safe", "caution", "blocked", "downgraded"]),
   symbolicLens: runSymbolicLensSchema,
   calibrationSnapshot: z.record(z.string(), z.unknown()),
@@ -383,7 +383,11 @@ const experimentRequest = z.object({
 function observableAgentState(state: AgentStateV2) {
   return {
     status: state.observableStatus,
-    commitments: state.commitments,
+    // Information requests create one commitment per event. The two runs
+    // assign different event IDs to the same question and observable status.
+    commitments: state.commitments.map(item => item.id.startsWith("request_world_event_")
+      ? { label: item.label, status: item.status }
+      : item),
     observations: state.observations.map(item => item.content),
     resourceAccess: state.resourceAccessIds,
     assumptions: state.activeAssumptionIds,

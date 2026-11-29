@@ -8,6 +8,7 @@ const teammate = "aa94bdd8-0914-4ea1-8537-42b019c52010";
 const input = {
   question: "如何选择接下来的项目安排？",
   situationSummary: "我所在的团队有两个并行项目，目前只能优先完成其中一个，需要和直属主管和同事确认可用时间。",
+  decisionOptions: "先核对可用时间",
   timeWindow: "30_days" as const,
   privacyAccepted: true,
 };
@@ -110,7 +111,7 @@ it("lets a manually added supervisor be confirmed independently of an extracted 
     .mockResolvedValueOnce(Response.json({ seedContext: { id: seedId } }))
     .mockResolvedValueOnce(Response.json({ ok: true, people: [{...people[0],display_name:"直属主管"}] }));
   const keys = createSimulationRequestKeys();
-  const submission = { ...input, peopleHint: "直属主管和项目主管" };
+  const submission = { ...input, peopleHint: "直属主管、项目主管" };
   const review = await prepareAutoSimulation(submission, keys, undefined, networking);
   expect(review.ok).toBe(true);
   if (!review.ok) return;
@@ -140,7 +141,7 @@ it("recovers a manual-only confirmation with the same request after an interrupt
   expect(networking.mock.calls[0][1].body).toEqual(networking.mock.calls[1][1].body);
   expect(JSON.parse(networking.mock.calls[0][1].body)).toMatchObject({
     idempotency_key: keys.confirm,
-    operations: [{ type: "supplement", display_name: "项目主管李老师", role_type: "authority" }],
+    operations: [{ type: "supplement", display_name: "项目主管李老师", role_type: "participant" }],
   });
   expect(networking.mock.calls[2][0]).toBe("/api/agents/generate");
 });
@@ -158,7 +159,8 @@ it("gives both confirmed contacts separate turns before the main commitment", ()
       { key: "relation-2", label: "协作", fromPersonKey: "person-3", toPersonKey: "person-1" },
     ], resources: [],
   };
-  const actions = buildAutoDigitalLifeRules(context, input)?.actions;
+  const actions = buildAutoDigitalLifeRules(context, {...input,scenePlan:{paths:[{label:"核实两项安排",steps:[
+    {kind:"ask",person:"直属主管",text:"能否确认第一项安排？"},{kind:"ask",person:"项目主管",text:"能否确认第二项安排？"},{kind:"action",text:"整理回复"}]}]}})?.actions;
   expect(actions?.map(a => a.operation)).toMatchObject([
     { actionType: "request_information", targetPersonKey: "person-2" },
     { actionType: "request_information", targetPersonKey: "person-3" },

@@ -230,7 +230,7 @@ describe("new-situation continuation mounted React business boundaries", () => {
   it("offers an explicit saved-reality entry alongside blank intake on the new-situation page", async () => {
     await withMountedIntake(async page => {
       await page.evaluate(() => window.profileContinuation.open("scene"));
-      await page.getByRole("heading", { name: "你想推演哪类问题？" }).waitFor();
+      await page.getByRole("heading", { name: "你想推演什么？" }).waitFor();
       expect(await page.getByRole("link", { name: "沿用我的现实资料", exact: true }).count()).toBe(1);
     });
   }, 30_000);

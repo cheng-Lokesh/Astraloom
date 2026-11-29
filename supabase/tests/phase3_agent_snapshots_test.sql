@@ -22,7 +22,7 @@ select enum_has_labels('public', 'agent_profile_type', array['user_core', 'user_
 select is((select count(*) from pg_enum where enumtypid = 'public.agent_profile_type'::regtype), 3::bigint, 'formal Agent enum has exactly three writable Step B roles');
 select ok(not exists (select 1 from pg_enum where enumtypid = 'public.agent_profile_type'::regtype and enumlabel = 'group'), 'legacy group Agent type is not writable in Step B');
 select has_function('public', 'generate_agent_snapshot_phase3', array['uuid', 'uuid', 'boolean'], 'single controlled Agent writer exists');
-select is((select count(*) from plpgsql_check_function_tb('public.generate_agent_snapshot_phase3(uuid,uuid,boolean)'::regprocedure)), 0::bigint, 'Agent writer has no plpgsql_check diagnostics');
+select is((select count(*) from plpgsql_check_function_tb('public.generate_scene_agents(uuid,uuid,boolean,text[])'::regprocedure)), 0::bigint, 'Agent writer has no plpgsql_check diagnostics');
 select ok(not (select prosecdef from pg_proc where oid = to_regprocedure('public.generate_agent_snapshot_phase3(uuid,uuid,boolean)')), 'Agent writer is SECURITY INVOKER');
 select is((select proconfig::text from pg_proc where oid = to_regprocedure('public.generate_agent_snapshot_phase3(uuid,uuid,boolean)')), '{"search_path=public, extensions"}', 'Agent writer has fixed search path');
 select function_privs_are('public', 'generate_agent_snapshot_phase3', array['uuid', 'uuid', 'boolean'], 'authenticated', array['EXECUTE'], 'only authenticated can execute Agent writer');
@@ -261,8 +261,8 @@ set local role authenticated;
 select throws_ok($$ select * from public.generate_agent_snapshot_phase3((select id from public.seed_contexts where submission_key = '00000000-0000-4000-8000-000000000111'), '00000000-0000-4000-8000-000000000104', false) $$, 'P0001', 'idempotency_key_content_conflict', 'same key on a different Seed conflicts');
 select lives_ok($$ select * from public.generate_agent_snapshot_phase3((select id from public.seed_contexts where submission_key = '00000000-0000-4000-8000-000000000124'), '00000000-0000-4000-8000-000000000128', false); select * from public.generate_agent_snapshot_phase3((select id from public.seed_contexts where submission_key = '00000000-0000-4000-8000-000000000124'), '00000000-0000-4000-8000-000000000129', false) $$, 'same Seed different keys repeat the controlled lock order without deadlock');
 reset role;
-select is(position(':phase3-key-people:' in coalesce(pg_get_functiondef(to_regprocedure('public.generate_agent_snapshot_phase3(uuid,uuid,boolean)')), '')) > 0, true, 'Agent writer uses the shared owner/Seed advisory-lock key');
-select ok(position(':phase3-key-people:' in coalesce(pg_get_functiondef(to_regprocedure('public.generate_agent_snapshot_phase3(uuid,uuid,boolean)')), '')) < position(':agent:' in coalesce(pg_get_functiondef(to_regprocedure('public.generate_agent_snapshot_phase3(uuid,uuid,boolean)')), '')), 'Agent writer acquires the shared Seed lock before its idempotency lock');
+select is(position(':phase3-key-people:' in coalesce(pg_get_functiondef(to_regprocedure('public.generate_scene_agents(uuid,uuid,boolean,text[])')), '')) > 0, true, 'Agent writer uses the shared owner/Seed advisory-lock key');
+select ok(position(':phase3-key-people:' in coalesce(pg_get_functiondef(to_regprocedure('public.generate_scene_agents(uuid,uuid,boolean,text[])')), '')) < position(':agent:' in coalesce(pg_get_functiondef(to_regprocedure('public.generate_scene_agents(uuid,uuid,boolean,text[])')), '')), 'Agent writer acquires the shared Seed lock before its idempotency lock');
 select is(position(':phase3-key-people:' in coalesce(pg_get_functiondef(to_regprocedure('public.extract_key_people_phase3(uuid,uuid)')), '')) > 0, true, 'Step A uses the same shared owner/Seed advisory-lock literal');
 
 reset role;

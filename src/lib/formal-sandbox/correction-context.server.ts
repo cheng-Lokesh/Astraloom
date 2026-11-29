@@ -62,7 +62,7 @@ export async function readFormalCorrectionContext(caller: SupabaseClient, ownerI
     ]);
     if (currentAgents.error || currentEdges.error || currentProfile.error) return failure("persistence_failed");
     const agents = z.array(agentSchema).min(1).max(50).safeParse(currentAgents.data);
-    const edges = z.array(edgeSchema).min(1).max(200).safeParse(currentEdges.data);
+    const edges = z.array(edgeSchema).max(200).safeParse(currentEdges.data);
     if (!agents.success || !edges.success || agents.data.length !== frozen.agents.length || edges.data.length !== frozen.relationships.length) return failure("correction_source_stale");
     if (agents.data.some((agent, index) => agent.user_id !== ownerId || agent.seed_context_id !== seed.data.id || agent.snapshot_id !== graph.data.agent_snapshot_id || agent.id !== frozen.agents[index].sourceAgentId || agent.display_name !== frozen.agents[index].label || agent.agent_type !== frozen.agents[index].role)) return failure("correction_source_stale");
     if (edges.data.some((edge, index) => edge.user_id !== ownerId || edge.graph_snapshot_id !== graph.data.id || edge.agent_snapshot_id !== graph.data.agent_snapshot_id || edge.id !== frozen.relationships[index].sourceEdgeId || edge.from_agent_id !== personByKey.get(frozen.relationships[index].fromPersonKey) || edge.to_agent_id !== personByKey.get(frozen.relationships[index].toPersonKey) || edge.relationship_type !== frozen.relationships[index].label)) return failure("correction_source_stale");

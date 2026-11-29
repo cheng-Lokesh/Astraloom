@@ -7,6 +7,7 @@ const requestSchema = z.object({
   selector: z.object({ seed_id: z.string().uuid() }).strict(),
   idempotency_key: z.string().uuid(),
   include_parallel_selves: z.boolean().optional().default(true),
+  path_labels: z.array(z.string().trim().min(1).max(100)).max(2).optional(),
 }).strict();
 
 const safetyLevelSchema = z.enum(["safe", "caution", "downgraded"]);
@@ -94,7 +95,8 @@ export async function POST(request: Request) {
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return failure(400, "invalid_request", trace);
 
-  const { data, error } = await supabase.rpc("generate_agent_snapshot_phase3", {
+  const { data, error } = await supabase.rpc(parsed.data.path_labels ? "generate_scene_agents" : "generate_agent_snapshot_phase3", {
+    ...(parsed.data.path_labels ? {p_path_labels:parsed.data.path_labels} : {}),
     p_seed_context_id: parsed.data.selector.seed_id,
     p_idempotency_key: parsed.data.idempotency_key,
     p_include_parallel_selves: parsed.data.include_parallel_selves,

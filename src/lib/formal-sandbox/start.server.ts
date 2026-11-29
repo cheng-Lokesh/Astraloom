@@ -69,7 +69,7 @@ export async function startFormalSandboxRun(caller: SupabaseClient, userId: stri
     if (!graph.success || graph.data.user_id !== userId || graph.data.id !== request.data.graph_snapshot_id) return { ok:false as const,errorCode:"graph_not_found" as const };
     const seed = seedSchema.safeParse(source.seed_contexts);
     const agents = z.array(agentSchema).min(1).safeParse(source.agent_profiles);
-    const edges = z.array(edgeSchema).min(1).safeParse(source.relation_edges);
+    const edges = z.array(edgeSchema).safeParse(source.relation_edges);
     if (!seed.success || seed.data.id !== graph.data.seed_context_id || !agents.success || !edges.success) return { ok:false as const,errorCode:"incomplete_object_chain" as const };
     let profile = createEmptyRealityProfileDraft(0);
     let profileId: string | null = null;

@@ -14,6 +14,12 @@ Each non-static API must include:
 - No secrets in responses or logs.
 - No cross-user data access.
 
+### Open situations
+
+The signed-in intake starts blank. The seed accepts literal participant labels from the submitted material. Candidates enter the run after confirmation. Another participant is optional. When provider extraction is enabled, proposed actions shown for review must occur in the submitted situation or options.
+
+`POST /api/agents/generate` accepts optional `path_labels`, an ordered list of zero to two alternative actions alongside `include_parallel_selves`. Each named alternative creates one self variant. Both graph endpoints accept an empty edge list for a saved singleton. The ordinary run uses the frozen graph, reviewed actions, resource quantities and any selected conditions.
+
 ## Target API Routes
 
 ### 主路径条件比较
