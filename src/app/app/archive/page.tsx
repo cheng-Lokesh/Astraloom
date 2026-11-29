@@ -1,3 +1,4 @@
+import { NaturalHistory } from "../simulation/natural/history";
 import { AppShell } from "@/components/app-shell";
 import { ButtonLink, MonolithCard } from "@/components/ui-foundation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -20,5 +21,5 @@ export default async function ArchivePage() {
     </main>
   </AppShell>;
 
-  return <ArchiveHistoryClient timeUnavailableLabel="时间不可用" />;
+  return <ArchiveHistoryClient timeUnavailableLabel="时间不可用" naturalHistory={<NaturalHistory owner={auth.user.id}/>} />;
 }

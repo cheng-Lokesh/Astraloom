@@ -188,7 +188,7 @@ export function HistoryComparisonPanel({
   );
 }
 
-export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailableLabel: string }) {
+export function ArchiveHistoryClient({ timeUnavailableLabel,naturalHistory }: { timeUnavailableLabel: string; naturalHistory?: React.ReactNode }) {
   const [items, setItems] = useState<HistoryRun[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [horizon, setHorizon] = useState<"30_days" | "90_days" | undefined>();
@@ -364,6 +364,7 @@ export function ArchiveHistoryClient({ timeUnavailableLabel }: { timeUnavailable
           </div>
         </header>
 
+        {naturalHistory}
         <div className="mt-5">
           <HistoryFilters
             horizon={horizon}

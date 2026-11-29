@@ -29,9 +29,9 @@ describe("Astraloom launch card on the account dashboard", () => {
     expect(html.includes('d="M 8 29 C 68 8, 178 6, 232 34 C 178 9.2, 68 11, 8 29 Z"')).toBe(true);
   });
 
-  it("keeps the question labeled, 90 days selected by default, and one primary submit", () => {
+  it("asks for reality first, starts with 90 days, and offers one primary submit", () => {
     const html = renderDashboard();
-    expect(html.includes("观测主题")).toBe(true);
+    expect(html.includes("现在的现实情况")).toBe(true);
     expect(html.match(/type="radio"/g)).toHaveLength(2);
     expect(html).toMatch(/<input[^>]+type="radio"[^>]+checked=""[^>]+value="90_days"/);
     expect(html.match(/data-dashboard-primary="true"/g)).toHaveLength(1);

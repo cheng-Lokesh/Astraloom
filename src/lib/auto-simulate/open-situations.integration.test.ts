@@ -249,7 +249,7 @@ it.runIf(process.env.ASTRALOOM_LOCAL_ACCOUNT_TEST === "1")(
             Array.from(jar, ([name, value]) => ({ name, value, url: origin })),
           );
           const page = await context.newPage();
-          await page.goto(origin + "/app/new/intake?preset=career");
+          await page.goto(origin + "/app/new/intake?mode=guided");
           const question = page.getByLabel("你想回答的问题");
           expect(await question.inputValue()).toBe("");
           await question.fill("我应该如何整理多年累积的植物拓印？");

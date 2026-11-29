@@ -1,3 +1,4 @@
+import { NaturalHistory } from "../simulation/natural/history";
 import { AppShell } from "@/components/app-shell";
 import { AstralMasterCard } from "@/components/astraloom/launch-controls";
 import { ButtonLink } from "@/components/ui-foundation";
@@ -21,5 +22,5 @@ export default async function DashboardPage() {
       </AstralMasterCard>
     </main>
   </AppShell>;
-  return <AppShell><SandboxDashboardClient /></AppShell>;
+  return <AppShell><SandboxDashboardClient /><NaturalHistory owner={auth.user.id}/></AppShell>;
 }

@@ -5,6 +5,8 @@ features or opening external providers.
 
 ## Signed-in open-situation acceptance
 
+The default intake accepts a description of reality and a future observation question. Run `src/lib/natural-simulation/engine.test.ts` for replay, causal interactions, constraints and isolated histories. With the disposable Supabase and Next servers, enable `ASTRALOOM_LOCAL_ACCOUNT_TEST=1` for `src/lib/natural-simulation/natural.integration.test.ts` to exercise two-account persistence, feedback, privacy and symbolic authorization. Add `ASTRALOOM_BROWSER_ACCOUNT_TEST=1` for mobile intake, results and archive.
+
 `src/lib/auto-simulate/open-situations.integration.test.ts` runs against the disposable local account stack with `ASTRALOOM_LOCAL_ACCOUNT_TEST=1`. Cases cover a solo archive, a manuscript exhibition and a mobile form using two choices for the same person. The exhibition verifies literal participants, independent resource balances and the exact step affected when the gallery opening condition changes. Set `ASTRALOOM_BROWSER_ACCOUNT_TEST=1` to include the mobile case. The separate two-account suite verifies follow-up, sign-in recovery and isolation.
 
 ## Scope

@@ -14,7 +14,11 @@ Each non-static API must include:
 - No secrets in responses or logs.
 - No cross-user data access.
 
-### Open situations
+### Direct natural simulations
+
+The default signed-in intake posts reality, question, a 30/90-day horizon, consent, optional provider permission and a UUID requestId to `POST /api/natural-runs`. A first completion returns 201 and the saved run ID. An identical retry returns 200, conflicting content returns 409. The result page is owner-scoped. `POST /api/natural-runs/{id}/observations` accepts a requestId, zero-based lane, eventNumber and a note about what actually happened. The server checks ownership and event membership before saving. A note can be explicitly carried into a new intake.
+
+### Guided open situations
 
 The signed-in intake starts blank. The seed accepts literal participant labels from the submitted material. Candidates enter the run after confirmation. Another participant is optional. When provider extraction is enabled, proposed actions shown for review must occur in the submitted situation or options.
 

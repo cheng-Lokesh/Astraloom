@@ -4,6 +4,8 @@ This file defines the minimum data ledger for the Astraloom MVP. Any schema chan
 
 ### Scenario identity and participants
 
+The default natural intake binds each `natural_simulation_runs` snapshot to its owner and submitted seed. It stores the reality, question, random seed, symbolic constraints, three sampled histories and their causal references. Introduced people and generated leads stay in their own path. `natural_run_observations` records actual events reported later by the user, separately by owner, run, path and event. The owner can carry an observation into a new run, preserving the original snapshot. Both tables enforce owner-scoped reads and cascade on parent deletion.
+
 New crossroad seeds use `open_situation`. Historical `career_decision` seeds keep their identity and original receipts. A confirmed participant with an unspecified relationship uses `participant`. Its legacy numeric slots are zero sentinels for unmodelled weights and are displayed as unknown. A solo run can freeze one core self and zero edges. User-labelled alternate selves represent choices for the same person. They are separate from the people count.
 
 Reviewed resources are stored in the seed's reality profile with their labels, units, quantities and sources. Every path starts with the same initial balances. A simulated expenditure belongs to that path and the chosen resource. Relationships and responses remain conditional.

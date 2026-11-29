@@ -18,7 +18,7 @@ import {
 } from "@/components/ui-foundation";
 import { useProductWorkspace } from "@/lib/product-workspace/store";
 import type { SandboxOverview } from "@/lib/sandbox-overview/overview.server";
-import { FormalIntakeClient } from "../new/intake/formal-intake-client";
+import { NaturalIntakeClient } from "../new/intake/natural-intake-client";
 
 import { DashboardCurrentModelSummary } from "./current-model-summary";
 import { DashboardSymbolicSummary } from "./symbolic-summary";
@@ -43,9 +43,9 @@ function formatRealityTime(value: string) {
 export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) {
   const { pinnedRuns, togglePin } = useProductWorkspace();
   const memberNames = new Map(overview.people.items.map((item) => [item.key, item.label]));
-  const [question, setQuestion] = useState("");
+  const [reality, setReality] = useState("");
   const [horizon, setHorizon] = useState<"30_days" | "90_days">("90_days");
-  const [launch, setLaunch] = useState<{ question?: string } | null>(null);
+  const [launch, setLaunch] = useState<{ reality?: string } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [intakeBusy, setIntakeBusy] = useState(false);
 
@@ -99,7 +99,7 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
     },
   ];
 
-  function open(next: { question?: string }) {
+  function open(next: { reality?: string }) {
     setLaunch(next);
     dialog.current?.showModal();
   }
@@ -112,21 +112,21 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
             把眼前的关键决定，先放进沙盘预演一遍
           </h1>
           <p className="max-w-xl text-sm leading-7 text-[var(--ast-secondary)]">
-            写下你正在权衡的选择。沙盘会从你确认的事实与关键人物出发，比较不同做法的可能走向。
+            告诉沙盘现在的情况和你想观察的未来，看看事情可能怎样一步步发展。
           </p>
         </header>
         <form
           className="mt-5 space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
-            open({ question: question.trim() });
+            open({ reality: reality.trim() });
           }}
         >
           <AstralOpticalInput
-            label="观测主题 / QUERY SUBJECT"
-            value={question}
-            maxLength={500}
-            onChange={(event) => setQuestion(event.target.value)}
+            label="现在的现实情况"
+            value={reality}
+            maxLength={3000}
+            onChange={(event) => setReality(event.target.value)}
           />
           <AstralHorizon value={horizon} onChange={setHorizon} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -134,6 +134,7 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
               新建推演
             </AstralDeductionButton>
             <Link className="inline-flex min-h-11 items-center" href="/app/new/intake?reality=continue">沿用我的现实资料</Link>
+            <Link className="inline-flex min-h-11 items-center" href="/app/new/intake?mode=guided">手动核对人物和条件</Link>
             <Link className="inline-flex min-h-11 items-center" href="/app/new/life-climate">观察长期人生气候</Link>
             <Link
               href="/app/simulation/running?demo=1"
@@ -419,9 +420,9 @@ export function DashboardWorkspace({ overview }: { overview: SandboxOverview }) 
           </Button>
         </div>
         {launch ? (
-          <FormalIntakeClient
+          <NaturalIntakeClient
             embedded
-            initialQuestion={launch.question}
+            initialReality={launch.reality}
             initialTimeWindow={horizon}
             onBusyChange={setIntakeBusy}
           />
