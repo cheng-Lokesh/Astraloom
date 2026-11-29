@@ -16,6 +16,12 @@ Each non-static API must include:
 
 ## Target API Routes
 
+### 主路径条件比较
+
+- `GET /api/sandbox/runs/{runId}/what-if` 要求登录。它从本人已完成推演的冻结档案读取可选的压力、外部变量和原值，按创建时间倒序返回最多 20 条比较。传入非负整数 `offset` 可继续读取。
+- `POST` 接受 `{requestId, change: {variableKey, value, confirmedForSimulation: true}}`。服务端从原推演取得有效规则和预算，在相同的三个种子下运行原条件和替代条件。两侧均通过校验后才保存比较摘要。返回的 `experiment` 包括创建时间、原值、新值、各组的行动次数及首次差异。
+- 相同请求编号和内容可重试。变更内容并复用编号返回 409，原值与替代值相同返回 422。未登录返回 401，其他账号的记录返回 404。比较单独保存，回访继续使用原推演已冻结的预测。
+
 ### Reality Profile API
 
 - `GET /api/reality-profile` requires a session and returns only the owner’s

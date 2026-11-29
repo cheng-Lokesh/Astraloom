@@ -227,6 +227,10 @@ export function FormalIntakeClient({
               <EpistemicSigil state="hypothesis">{person.status === "confirmed" ? "已确认采用" : "待你确认"}</EpistemicSigil>
             </label>)}
           </fieldset> : <p className="text-sm text-[var(--astral-silver)]">暂时没有识别到参与者，请在下方补充。</p>}
+          <label className="block">想在推演后比较的外部条件（选填）
+            <input className={textarea} maxLength={240} disabled={busy || frozenSelection} value={fields.externalCondition ?? ""}
+              placeholder="例如：项目排期暂定在下月" onChange={e => setFields(current => ({...current, externalCondition:e.target.value}))} />
+          </label>
           <fieldset disabled={busy || (frozenSelection && !timingUnavailable)} className="space-y-2">
             <label><input type="checkbox" disabled={frozenSelection} checked={compareTime} onChange={e=>setCompareTime(e.target.checked)} /> 比较这些人物对同一份工时的要求</label>
             {compareTime && <div className="space-y-3">

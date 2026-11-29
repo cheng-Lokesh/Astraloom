@@ -5,7 +5,8 @@ import { createSimulationRequestKeys, launchAutoSimulation, namedParticipant, pr
 
 // Opt in only against a disposable local stack. Each run uses fresh accounts.
 it.runIf(process.env.ASTRALOOM_LOCAL_ACCOUNT_TEST === "1")("persists separate participants, observations and results across accounts and sessions", async () => {
-  const origin = process.env.ASTRALOOM_FIXTURE_PROVIDERS === "1" ? "http://127.0.0.1:31831" : "http://127.0.0.1:31829";
+  const liveProviders = process.env.ASTRALOOM_LIVE_PROVIDERS === "1";
+  const origin = liveProviders ? "http://127.0.0.1:31832" : process.env.ASTRALOOM_FIXTURE_PROVIDERS === "1" ? "http://127.0.0.1:31831" : "http://127.0.0.1:31829";
   const url = "http://127.0.0.1:54321";
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
   const password = crypto.randomUUID() + "Aa!";
@@ -33,7 +34,7 @@ it.runIf(process.env.ASTRALOOM_LOCAL_ACCOUNT_TEST === "1")("persists separate pa
       }
       return response;
     };
-    return { client, request, startBody:()=>lastRunBody };
+    return { client, request, startBody:()=>lastRunBody, cookies: () => Array.from(jar, ([name,value]) => ({name,value,url:origin})) };
   }
   const fixtureProviders=process.env.ASTRALOOM_FIXTURE_PROVIDERS === "1";
   const records = [];
@@ -69,24 +70,26 @@ it.runIf(process.env.ASTRALOOM_LOCAL_ACCOUNT_TEST === "1")("persists separate pa
       }
     }
     const input = {
-      question: "接下来如何安排两个项目的工作？",
-      situationSummary: alias === "甲" ? "我需要安排未来一个月的工作时间，并在下周之前敲定两个项目的时间表。" : "我需要和直属主管、项目主管分别商量，敲定未来一个月的工作时间表。",
+      question: liveProviders && alias === "乙" ? "我应该先查哪些关于混合办公与人员留任的已发表研究，再与主管核对排期？" : "接下来如何安排两个项目的工作？",
+      situationSummary: alias === "甲" ? "我需要安排未来一个月的工作时间，并在下周之前敲定两个项目的时间表。" : "我需要和直属主管、项目主管分别商量，敲定未来一个月的工作时间表。" + (liveProviders ? "项目主管要我在讨论前查找关于混合办公与员工留任的论文，论文题目、发表来源和 DOI 都待查。" : ""),
       peopleHint: alias === "甲" ? "直属主管、项目主管" : "",
       timeWindow: alias === "甲" ? "30_days" as const : "90_days" as const,
       ...(alias === "甲" ? {resourceScenario:{available:8,applyTiming:false,paths:[
         {person:"直属主管",signal:"positive" as const,hours:4},{person:"项目主管",signal:"neutral" as const,hours:2}]}} : {resourceScenario:{available:8,applyTiming:true,paths:[{person:"项目主管",signal:"negative" as const,hours:8}]}}),
+      externalCondition: "项目排期待定" + alias,
       privacyAccepted: true,
-      allowProvider:fixtureProviders && alias === "乙",
+      allowProvider:(fixtureProviders || liveProviders) && alias === "乙",
     };
     const keys = createSimulationRequestKeys();
     const prepared = await prepareAutoSimulation(input, keys, undefined, account.request);
     if (!prepared.ok) throw new Error(prepared.message);
     const confirmedNames = ["直属主管", "项目主管", "协调员" + alias];
-    expect(prepared.data.people.map(p => p.display_name).sort()).toEqual(confirmedNames.slice(0, 2).sort());
+    const expectedNames = confirmedNames.slice(0,2).sort();
+    expect(prepared.data.people.map(p => p.display_name).sort()).toEqual(liveProviders ? expect.arrayContaining(expectedNames) : expectedNames);
     // Extracted candidates must already have separate database identities.
-    expect(prepared.data.people.every(p => !p.id.startsWith("draft:"))).toBe(true);
+    expect(prepared.data.people.filter(p => expectedNames.includes(p.display_name)).every(p => !p.id.startsWith("draft:"))).toBe(true);
     prepared.data.people.push(namedParticipant(confirmedNames[2]));
-    const selected = prepared.data.people.filter(person => alias === "甲" || person.display_name !== "直属主管");
+    const selected = prepared.data.people.filter(person => confirmedNames.includes(person.display_name) && (alias === "甲" || person.display_name !== "直属主管"));
     const started = await launchAutoSimulation(input, prepared.data, selected.map(p => p.id), keys, undefined, account.request);
     if (!started.ok) throw new Error(started.message);
     const run = started.data.runId;
@@ -99,7 +102,8 @@ it.runIf(process.env.ASTRALOOM_LOCAL_ACCOUNT_TEST === "1")("persists separate pa
     const result = await (await account.request(resultPath)).json();
     if(input.allowProvider){
       expect(result.projection.accountBasis).toMatchObject({mode:"external",aiUsed:true,externalUsed:true});
-      expect(result.projection.accountBasis.items).toEqual(expect.arrayContaining([
+      if (liveProviders) expect(result.projection.accountBasis.items).toEqual(expect.arrayContaining([expect.objectContaining({kind:"external",url:expect.stringMatching(/^https:\/\//)})]));
+      else expect(result.projection.accountBasis.items).toEqual(expect.arrayContaining([
         expect.objectContaining({kind:"extracted",participant:"项目主管"}),
         expect.objectContaining({kind:"external",url:"https://public.example.org/project-schedule"})]));
     } else expect(result.projection.accountBasis).toMatchObject({mode:"manual",aiUsed:false,externalUsed:false});
@@ -116,6 +120,18 @@ it.runIf(process.env.ASTRALOOM_LOCAL_ACCOUNT_TEST === "1")("persists separate pa
       }
     }
     expect(result.projection.steps.length).toBeGreaterThan(0);
+    const whatIfPath = "/api/sandbox/runs/" + run + "/what-if";
+    const options = await (await account.request(whatIfPath)).json();
+    expect(options.options).toContainEqual(expect.objectContaining({key: "external-variable-1", value: input.externalCondition}));
+    const experiment = { requestId: crypto.randomUUID(), change: {variableKey: "external-variable-1", value: "项目排期已定", confirmedForSimulation: true} };
+    const postExperiment = (payload: unknown) => account.request(whatIfPath, {method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify(payload)});
+    const savedExperiment = await postExperiment(experiment);
+    const receiptBody = await savedExperiment.json();
+    expect(savedExperiment.status, JSON.stringify(receiptBody)).toBe(200);
+    expect(receiptBody.experiment.summary.samples).toHaveLength(3);
+    expect((await (await postExperiment(experiment)).json()).experiment).toEqual(receiptBody.experiment);
+    expect((await postExperiment({...experiment, change:{...experiment.change,value:"另一种条件"}})).status).toBe(409);
+    expect((await postExperiment({...experiment, ownerId:crypto.randomUUID()})).status).toBe(422);
     const outcomes = await (await account.request(checkinPath)).json();
     const target = outcomes.outcomes.targets[0];
     const note = "已完成本次项目进度核对，记录人" + alias;
@@ -203,11 +219,37 @@ it.runIf(process.env.ASTRALOOM_LOCAL_ACCOUNT_TEST === "1")("persists separate pa
     expect(callback.status).toBe(307);
     expect((await (await next.request(resultPath)).json()).projection).toEqual(result.projection);
     expect((await (await next.request(checkinPath)).json()).outcomes.history).toEqual(expect.arrayContaining([expect.objectContaining({ evidenceSummary: note })]));
+    expect((await (await next.request(whatIfPath)).json()).history).toEqual([receiptBody.experiment]);
+    if (alias === "乙" && process.env.ASTRALOOM_BROWSER_ACCOUNT_TEST === "1") {
+      const { chromium } = await import("playwright");
+      const browser = await chromium.launch({ executablePath: process.env.CODEX_BROWSER_EXECUTABLE });
+      try {
+        const context = await browser.newContext({ viewport: {width:390,height:844} });
+        await context.addCookies(next.cookies());
+        const page = await context.newPage();
+        await page.goto(origin + "/app/compare?run_id=" + run);
+        const submit = page.getByRole("button", {name:"比较两种条件"});
+        await page.getByLabel("假设条件变成").fill("团队确认可提前一周");
+        expect(await submit.isEnabled()).toBe(false);
+        await page.getByRole("checkbox", {name:/这只是本次模拟的假设/}).check();
+        await submit.click();
+        const result = page.getByRole("heading", {name:/团队确认可提前一周/});
+        await result.waitFor();
+        await page.reload();
+        await result.waitFor();
+      } finally { await browser.close(); }
+    }
     for (const id of climateIds) expect((await next.request("/api/life-climate/runs?run_id=" + id)).status).toBe(200);
     records.push({ next, resultPath, checkinPath, write, run, runs, climateIds, owner:signup.data.user!.id });
   }
   for (const [index, mine] of records.entries()) {
     const other = records[1 - index];
+    const foreignExperiment = "/api/sandbox/runs/" + other.run + "/what-if";
+    expect((await mine.next.request(foreignExperiment)).status).toBe(404);
+    expect((await mine.next.request(foreignExperiment, other.write)).status).toBe(404);
+    const foreignRows = await mine.next.client.from("what_if_experiments").select("id").eq("run_id",other.run);
+    expect(foreignRows.error).toBeNull();
+    expect(foreignRows.data).toEqual([]);
     for (const id of other.climateIds) expect((await mine.next.request("/api/life-climate/runs?run_id="+id)).status).toBe(404);
     expect((await mine.next.request(other.resultPath)).status).toBe(404);
     expect((await mine.next.request(other.checkinPath)).status).toBe(404);
@@ -224,7 +266,7 @@ it.runIf(process.env.ASTRALOOM_LOCAL_ACCOUNT_TEST === "1")("persists separate pa
   expect((await records[0].next.request(records[0].resultPath)).status).toBe(401);
   expect((await records[1].next.request(records[1].resultPath)).status).toBe(200);
   const inspector=createClient(url,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false}});
-  for(const table of ["seed_contexts","account_reality_basis","life_climate_runs","formal_outcome_observations","simulations","consent_events"]){
+  for(const table of ["what_if_experiments","seed_contexts","account_reality_basis","life_climate_runs","formal_outcome_observations","simulations","consent_events"]){
     const remaining=await inspector.from(table).select("user_id",{count:"exact",head:true}).eq("user_id",records[0].owner);
     expect(remaining.error).toBeNull();
     expect(remaining.count,table).toBe(0);

@@ -1,10 +1,10 @@
-import { reviewedResourceRules, saveScenarioResource, scenarioSchema, type ResourceScenario } from "./resource-scenario";
+import { reviewedResourceRules, saveScenarioInputs, scenarioSchema, type ResourceScenario } from "./resource-scenario";
 import { participantBasis, accountBasisSchema, type AccountBasis } from "@/lib/reality-intake/account-basis";
 import { z } from "zod";
 
 import { createFormalSandboxClient } from "@/lib/formal-sandbox/client";
 import { safeDigitalLifeContextSchema, type SafeDigitalLifeContext } from "@/lib/formal-sandbox/model-context";
-import type { DigitalLifeRules } from "@/lib/digital-life/model";
+import { digitalLifeSafeText, type DigitalLifeRules } from "@/lib/digital-life/model";
 import { verifySafety } from "@/lib/safety/safety-verifier";
 import type { SeedContextDraft } from "@/types/seed-context";
 
@@ -18,6 +18,7 @@ export type AutoSimulateInput = {
   peopleHint?: string;
   allowProvider?: boolean;
   resourceScenario?: ResourceScenario;
+  externalCondition?: string;
   privacyAccepted: boolean;
 };
 
@@ -269,10 +270,14 @@ export async function launchAutoSimulation(
       }
     }
 
+    const condition = input.externalCondition?.trim();
+    if (condition && !digitalLifeSafeText.safeParse(condition).success) return rejected("请用 240 字以内描述要比较的外部条件。","validation");
     if (input.resourceScenario) {
       const scenario=scenarioSchema.safeParse(input.resourceScenario);
       if(!scenario.success || scenario.data.paths.some(path=>!people.some(p=>p.display_name===path.person))) return rejected("请核对参与者、可用工时和各条路径的投入。","validation");
-      if(!await saveScenarioResource(fetcher, prepared.seedId, scenario.data)) return rejected("当前处境的工时资料已变化，请重新核对。");
+    }
+    if ((input.resourceScenario || condition) && !await saveScenarioInputs(fetcher, prepared.seedId, input.resourceScenario, condition)) {
+      return rejected("暂时无法保存工时或外部条件，请核对现实档案后重试。");
     }
     onProgress?.("正在为已确认的人物建立关系模型…");
     const agents = await readResponse(await post(fetcher, "/api/agents/generate", {

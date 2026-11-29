@@ -13,6 +13,10 @@ Social Simulation:
 
 `seed_contexts -> reality_intake_drafts -> grounded_social_simulations`
 
+### 条件比较记录
+
+`what_if_experiments` 以 `(user_id, id)` 唯一标识一次比较，其中 `id` 是请求编号。组合外键将记录绑定到同一账号的已保存推演。服务端验证两侧运行后写入变量键和可见摘要。账号只能读取自己的记录。删除账号或源推演时，对应比较随之清除。比较不会写入预测回访、校准或普通推演历史。
+
 ### Account Reality Profile (current formal chain)
 
 `reality_profiles` stores one owner-scoped, revisioned profile per current

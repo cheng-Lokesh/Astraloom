@@ -18,6 +18,7 @@ import {
   type FormalSandboxResultProjection,
 } from "@/lib/formal-sandbox/client";
 import { useProductWorkspace } from "@/lib/product-workspace/store";
+import { WhatIf } from "./what-if";
 import { DecisionChecklist } from "./decision-checklist";
 import { EvidenceLedger } from "./evidence-ledger";
 import { readWorkspaceRun, runOptionLabel, type WorkspaceRun } from "./run-context";
@@ -262,6 +263,8 @@ function Comparison({
           </ButtonLink>
         ) : null}
       </div>
+
+      <WhatIf key={runId} runId={runId} />
 
       <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {paths.map((path, index) => (

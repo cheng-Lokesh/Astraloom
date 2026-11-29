@@ -12,17 +12,31 @@ export const scenarioSchema = z.object({
 export type ResourceScenario = z.infer<typeof scenarioSchema>;
 const label = "可支配工时";
 const evidence = "本人提供的时间预算";
-export async function saveScenarioResource(fetcher:typeof fetch, seed:string, scenario:ResourceScenario) {
+export async function saveScenarioInputs(fetcher:typeof fetch, seed:string, scenario?:ResourceScenario, condition?:string) {
   const url="/api/reality-profile?seed_id="+encodeURIComponent(seed);
   const response=await fetcher(url,{cache:"no-store"});
   if(!response.ok) return false;
   const raw=await response.json();
   const profile=raw.profile ? realityProfileDraftSchema.parse(raw.profile) : createEmptyRealityProfileDraft();
-  const key="case-time";
-  const prior=profile.worldInputs.resources.find(r=>r.key===key);
-  if(prior) return prior.available===scenario.available && prior.label===label && prior.unit==="小时" && prior.minimum===0 && prior.usePerTick===null;
-  profile.worldInputs.resources.push({key,label,resourceType:"time",minimum:0,maximum:scenario.available,available:scenario.available,
-    unit:"小时",usePerTick:null,classification:"fact",evidenceSummary:evidence});
+  let changed = false;
+  if (scenario) {
+    const key = "case-time";
+    const prior = profile.worldInputs.resources.find(r => r.key === key);
+    if (prior && (prior.available !== scenario.available || prior.label !== label || prior.unit !== "小时" || prior.minimum !== 0 || prior.usePerTick !== null)) return false;
+    if (!prior) {
+      profile.worldInputs.resources.push({key,label,resourceType:"time",minimum:0,maximum:scenario.available,available:scenario.available,
+        unit:"小时",usePerTick:null,classification:"fact",evidenceSummary:evidence});
+      changed = true;
+    }
+  }
+  if (condition && !profile.externalVariables.some(field => field.value === condition && field.classification !== "unknown")) {
+    const entry = { value: condition, classification: "assumption" as const, evidenceSummary: "本人在开始推演时填写的初始条件" };
+    if (profile.externalVariables.length === 1 && profile.externalVariables[0].classification === "unknown") profile.externalVariables[0] = entry;
+    else if (profile.externalVariables.length < 8) profile.externalVariables.push(entry);
+    else return false;
+    changed = true;
+  }
+  if (!changed) return true;
   const saved=await fetcher(url,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(profile)});
   return saved.ok;
 }
